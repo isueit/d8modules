@@ -99,3 +99,49 @@ function newsletter_handle_permissions(bool $grant_permissions)
 
   Wrappers::changeRolePermissions('content_editor', $permissions, $grant_permissions);
 }
+
+/**
+ * Add the permission-gated custom hero image field to the Featured Image paragraph.
+ */
+function newsletter_update_10001()
+{
+  $source = new \Drupal\Core\Config\FileStorage(
+    \Drupal::service('extension.list.module')->getPath('newsletter') . '/config/install'
+  );
+  $entity_type_manager = \Drupal::entityTypeManager();
+
+  $field_storage = $entity_type_manager->getStorage('field_storage_config');
+  if (!$field_storage->load('paragraph.field_newsletter_custom_hero')) {
+    $field_storage->createFromStorageRecord(
+      $source->read('field.storage.paragraph.field_newsletter_custom_hero')
+    )->save();
+  }
+
+  $field_config = $entity_type_manager->getStorage('field_config');
+  if (!$field_config->load('paragraph.featured_image.field_newsletter_custom_hero')) {
+    $field_config->createFromStorageRecord(
+      $source->read('field.field.paragraph.featured_image.field_newsletter_custom_hero')
+    )->save();
+  }
+
+  $display_repository = \Drupal::service('entity_display.repository');
+
+  $display_repository->getFormDisplay('paragraph', 'featured_image', 'default')
+    ->setComponent('field_newsletter_custom_hero', [
+      'type' => 'image_image',
+      'weight' => 1,
+      'settings' => [
+        'progress_indicator' => 'throbber',
+        'preview_image_style' => 'thumbnail',
+      ],
+    ])
+    ->save();
+
+  // The hero is rendered as a background by the page/export templates, so
+  // don't also output it as an <img> inside the paragraph.
+  $display_repository->getViewDisplay('paragraph', 'featured_image', 'default')
+    ->removeComponent('field_newsletter_custom_hero')
+    ->save();
+
+  return t('Added the custom newsletter hero image field. Grant the "Upload custom newsletter hero" permission to the roles that should use it.');
+}

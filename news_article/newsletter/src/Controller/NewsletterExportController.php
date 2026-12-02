@@ -257,17 +257,10 @@ $html = preg_replace('/<table\b(?=[^>]*\bcellpadding=)(?=[^>]*\bcellspacing=)/i'
    *   A hex color.
    */
   protected function getBrandColor(NodeInterface $node) {
-    if (!$node->hasField('field_newsletter_hero') || $node->get('field_newsletter_hero')->isEmpty()) {
-      return '#c8102e';
-    }
-
-    $hero_paragraph = $node->get('field_newsletter_hero')->entity;
-    if (!$hero_paragraph || !$hero_paragraph->hasField('field_newsletter_featured_image') || $hero_paragraph->get('field_newsletter_featured_image')->isEmpty()) {
-      return '#c8102e';
-    }
-
-    $image_value = $hero_paragraph->get('field_newsletter_featured_image')->value;
-    return in_array($image_value, ['4h_dark', '4h_light'], TRUE) ? '#008540' : '#c8102e';
+    // Shared with the page/print logic so a custom uploaded hero (which
+    // overrides the preset) gets the same color everywhere.
+    $hero = _newsletter_hero_info($node);
+    return $hero ? $hero['color'] : '#c8102e';
   }
 
   /**

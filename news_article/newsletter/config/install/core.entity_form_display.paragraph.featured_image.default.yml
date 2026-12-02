@@ -2,13 +2,25 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.paragraph.featured_image.field_newsletter_custom_hero
     - field.field.paragraph.featured_image.field_newsletter_featured_image
+    - image.style.thumbnail
     - paragraphs.paragraphs_type.featured_image
+  module:
+    - image
 id: paragraph.featured_image.default
 targetEntityType: paragraph
 bundle: featured_image
 mode: default
 content:
+  field_newsletter_custom_hero:
+    type: image_image
+    weight: 1
+    region: content
+    settings:
+      progress_indicator: throbber
+      preview_image_style: thumbnail
+    third_party_settings: {  }
   field_newsletter_featured_image:
     type: options_buttons
     weight: 0

@@ -64,6 +64,14 @@
           {% endif %}
         {% endif %}
 
+        {# A custom uploaded hero (set in newsletter_preprocess_node())
+           overrides the preset banner. Its colors are ISU red. #}
+        {% if custom_hero_url %}
+          {% set hero_image_url = custom_hero_url %}
+          {% set hero_fallback_color = custom_hero_color %}
+          {% set hero_overlay_color = 'rgba(200, 16, 46, 0.85)' %}
+        {% endif %}
+
         {# Check if this is a 4-H or Clover Kids newsletter to show clover logo #}
         {% set show_clover_logo = false %}
         {% if node.field_newsletter_type is not empty %}

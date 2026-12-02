@@ -16,3 +16,8 @@ place newsletter blocks:
   title: 'Place Newsletter blocks'
   description: 'Allow users to place Newsletter blocks in Layout Builder.'
   restrict access: false
+
+upload custom newsletter hero:
+  title: 'Upload custom newsletter hero'
+  description: 'Allow users to upload their own newsletter hero image in place of the preset banners.'
+  restrict access: true

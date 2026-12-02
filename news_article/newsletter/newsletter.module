@@ -26,6 +26,15 @@ function newsletter_preprocess_node(&$variables)
   // so this uses the raster copy dropped into the module's images folder
   // instead (same convention as the bundled hero banners).
   if ($node->getType() == 'newsletter' && $variables['view_mode'] == 'newsletter_export') {
+    // Custom uploaded hero (if any). The export template still builds the
+    // preset banner URL itself; this only overrides it. Absolute because the
+    // export is pasted into email clients.
+    $hero = _newsletter_hero_info($node, TRUE);
+    if ($hero && !empty($hero['file'])) {
+      $variables['custom_hero_url'] = $hero['url'];
+      $variables['custom_hero_color'] = $hero['color'];
+    }
+
     $module_path = \Drupal::service('extension.list.module')->getPath('newsletter');
     $wordmark_filename = 'ISUEO_WordmarkWht_1080.png';
     if (file_exists(DRUPAL_ROOT . '/' . $module_path . '/images/' . $wordmark_filename)) {
@@ -182,6 +191,91 @@ function newsletter_form_alter(&$form, FormStateInterface $form_state, $form_id)
   }
 }
 
+
+/**
+ * Implements hook_entity_field_access().
+ *
+ * Only users with "upload custom newsletter hero" may set or change the
+ * custom hero image. Viewing is unrestricted. Users without the permission
+ * don't see the widget, and an existing upload is preserved when they save.
+ */
+function newsletter_entity_field_access($operation, \Drupal\Core\Field\FieldDefinitionInterface $field_definition, AccountInterface $account, ?\Drupal\Core\Field\FieldItemListInterface $items = NULL) {
+  if ($operation === 'edit' && $field_definition->getName() === 'field_newsletter_custom_hero') {
+    return \Drupal\Core\Access\AccessResult::forbiddenIf(!$account->hasPermission('upload custom newsletter hero'))
+      ->cachePerPermissions();
+  }
+  return \Drupal\Core\Access\AccessResult::neutral();
+}
+
+/**
+ * Resolves the hero banner for a newsletter node.
+ *
+ * A custom uploaded image (field_newsletter_custom_hero) takes priority over
+ * the preset banner (field_newsletter_featured_image).
+ *
+ * @param \Drupal\node\NodeInterface $node
+ *   The newsletter node.
+ * @param bool $absolute
+ *   Whether to return an absolute URL (needed for the email export).
+ *
+ * @return array|null
+ *   NULL when there is no hero, otherwise an array with:
+ *   - url: the image URL (NULL if a preset's file is missing).
+ *   - name: the preset key, or 'custom' for an upload.
+ *   - color: the brand accent color for print and export.
+ *   - file: the file entity for a custom upload, otherwise NULL.
+ */
+function _newsletter_hero_info(NodeInterface $node, bool $absolute = FALSE) {
+  if (!$node->hasField('field_newsletter_hero') || $node->get('field_newsletter_hero')->isEmpty()) {
+    return NULL;
+  }
+  $paragraph = $node->get('field_newsletter_hero')->entity;
+  if (!$paragraph) {
+    return NULL;
+  }
+
+  // Custom upload. Defaults to ISU red; see newsletter_preprocess_page().
+  if ($paragraph->hasField('field_newsletter_custom_hero') && !$paragraph->get('field_newsletter_custom_hero')->isEmpty()) {
+    $file = $paragraph->get('field_newsletter_custom_hero')->entity;
+    if ($file) {
+      $generator = \Drupal::service('file_url_generator');
+      return [
+        'url' => $absolute ? $generator->generateAbsoluteString($file->getFileUri()) : $generator->generateString($file->getFileUri()),
+        'name' => 'custom',
+        'color' => '#c8102e',
+        'file' => $file,
+      ];
+    }
+  }
+
+  // Preset banner from the module's images folder.
+  if (!$paragraph->hasField('field_newsletter_featured_image')) {
+    return NULL;
+  }
+  $image_value = $paragraph->get('field_newsletter_featured_image')->value;
+  if (!$image_value) {
+    return NULL;
+  }
+
+  $module_path = \Drupal::service('extension.list.module')->getPath('newsletter');
+  $image_url = NULL;
+  foreach (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] as $ext) {
+    $relative = $module_path . '/images/' . $image_value . '.' . $ext;
+    if (file_exists(DRUPAL_ROOT . '/' . $relative)) {
+      $image_url = $absolute
+        ? \Drupal\Core\Url::fromUri('base:' . $relative, ['absolute' => TRUE])->toString()
+        : base_path() . $relative;
+      break;
+    }
+  }
+
+  return [
+    'url' => $image_url,
+    'name' => $image_value,
+    'color' => in_array($image_value, ['4h_dark', '4h_light'], TRUE) ? '#008540' : '#c8102e',
+    'file' => NULL,
+  ];
+}
 
 /**
  * Implements hook_field_widget_single_element_form_alter().
@@ -352,32 +446,10 @@ function newsletter_preprocess_page(&$variables) {
     // green, everything else (including no banner) is ISU red.
     $variables['newsletter_print_color'] = '#c8102e';
 
-    if ($node->hasField('field_newsletter_hero') && !$node->get('field_newsletter_hero')->isEmpty()) {
-      $first_paragraph = $node->get('field_newsletter_hero')->first()->entity;
-      
-      if ($first_paragraph && $first_paragraph->hasField('field_newsletter_featured_image')) {
-        $image_value = $first_paragraph->get('field_newsletter_featured_image')->value;
-        
-        if ($image_value) {
-          $module_handler = \Drupal::service('extension.list.module');
-          $module_path = $module_handler->getPath('newsletter');
-          
-          $extensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
-          $image_url = NULL;
-          
-          foreach ($extensions as $ext) {
-            $file_path = DRUPAL_ROOT . '/' . $module_path . '/images/' . $image_value . '.' . $ext;
-            if (file_exists($file_path)) {
-              $image_url = base_path() . $module_path . '/images/' . $image_value . '.' . $ext;
-              break;
-            }
-          }
-          
-          $variables['featured_image_url'] = $image_url;
-          $variables['featured_image_name'] = $image_value;
-          $variables['newsletter_print_color'] = in_array($image_value, ['4h_dark', '4h_light'], TRUE) ? '#008540' : '#c8102e';
-        }
-      }
+    if ($hero = _newsletter_hero_info($node)) {
+      $variables['featured_image_url'] = $hero['url'];
+      $variables['featured_image_name'] = $hero['name'];
+      $variables['newsletter_print_color'] = $hero['color'];
     }
  // Check if the archive exclude checkbox is NOT checked
     $exclude_from_archive = $node->hasField('field_newsletter_archive_exclude') 

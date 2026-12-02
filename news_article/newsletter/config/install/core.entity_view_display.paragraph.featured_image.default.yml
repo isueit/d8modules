@@ -2,6 +2,7 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.paragraph.featured_image.field_newsletter_custom_hero
     - field.field.paragraph.featured_image.field_newsletter_featured_image
     - paragraphs.paragraphs_type.featured_image
   module:
@@ -21,4 +22,5 @@ content:
         class: ''
     weight: 0
     region: content
-hidden: {  }
+hidden:
+  field_newsletter_custom_hero: true
