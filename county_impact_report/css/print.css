@@ -56,7 +56,7 @@ h1.isu-page-title {
     max-width: 100%;
     height: 1.5in;
     display: block;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .report-title h1 {
@@ -180,6 +180,7 @@ p.page-url {
   float: right;
   width: 40%;
   margin: 0 0 10px 10px;
+  break-inside: avoid;
 }
 
 .story-image-small img {
@@ -189,7 +190,7 @@ p.page-url {
 }
 
 .story-image-small + * {
-  page-break-inside: avoid;
+  break-inside: auto;
 }
 
 .story-text, .subtitle {
