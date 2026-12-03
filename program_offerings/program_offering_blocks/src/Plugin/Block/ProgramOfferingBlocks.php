@@ -204,6 +204,12 @@ class ProgramOfferingBlocks extends BlockBase
             $found = true;
           }
         }
+
+        // This is needed when counties is Include All
+        if (count($config_counties) == 1 && $config_counties[0] == '') {
+          $found = true;
+        }
+
         if (!$found) {
           $display_event = FALSE;
         }
