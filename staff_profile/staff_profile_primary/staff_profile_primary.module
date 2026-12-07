@@ -132,6 +132,7 @@ function staff_profile_primary_profile_from_database()
     } else {
       $node = Node::create(array('type' => 'staff_profile', 'title' => $setwise['LAST NAME'] . ', ' . $setwise['FIRST NAME']));
       $node->set('field_staff_profile_netid', $netid);
+      $node->set('field_exlude_from_public_feed', 0);
       $node->save();
     }
 
