@@ -228,7 +228,7 @@ class ProgramOfferingBlocks extends BlockBase
 
         if ($count < $max_events) {
           $start_date = strtotime($event['Next_Start_Date__c']);
-          $results .= '  <li class="event">' . PHP_EOL;
+          $results .= '  <li class="event"' . $this->get_analytics_attributes($event) . '>' . PHP_EOL;
 
           // Make the entire Horizontal Display Card a link
            if ($horizontal_display) {
@@ -598,6 +598,36 @@ class ProgramOfferingBlocks extends BlockBase
     $title .= '</div>';
 
     return $title;
+  }
+
+  /**
+   * Build Matomo data attributes for an event listing item.
+   *
+   * data-track-content/data-content-* turn the list item into a Matomo
+   * Content Tracking block (impression + click on the event link);
+   * data-event-* are available to Matomo Tag Manager variables.
+   */
+  private function get_analytics_attributes($event)
+  {
+    $title = $this->get_title_text($event);
+    $attributes = [
+      'data-track-content' => '',
+      'data-content-name' => $title,
+      'data-content-piece' => 'Event Listing',
+      'data-event-id' => $event['Id'],
+      'data-event-title' => $title,
+      'data-event-program-unit' => $event['PrimaryProgramUnit__c'] ?? '',
+      'data-event-delivery' => $event['Event_Location__c'] == 'Online' ? 'Online' : 'In Person',
+      'data-event-language' => trim($event['Delivery_Language__c'] ?? '') ?: 'English',
+      'data-event-location' => $event['Event_Location__c'],
+      'data-event-source' => 'program_offerings',
+    ];
+
+    $output = '';
+    foreach ($attributes as $name => $value) {
+      $output .= ' ' . $name . ($value === '' && $name == 'data-track-content' ? '' : '="' . htmlspecialchars((string) $value, ENT_QUOTES) . '"');
+    }
+    return $output;
   }
 
   /**

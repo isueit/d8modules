@@ -134,8 +134,24 @@ searchResults.addWidgets([
         }
         location += '<br>'
 
+        // Matomo: Content Tracking block plus data-event-* for Tag Manager variables
+        const attr = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const analytics = [
+          'data-track-content',
+          `data-content-name="${attr(item.title)}"`,
+          'data-content-piece="Calendar Search Result"',
+          `data-event-id="${attr(item.id)}"`,
+          `data-event-title="${attr(item.title)}"`,
+          `data-event-program-unit="${attr(item.PrimaryProgramUnit__c)}"`,
+          `data-event-delivery="${attr(item.delivery_method)}"`,
+          `data-event-language="${attr(item.Delivery_Language__c || 'English')}"`,
+          `data-event-location="${attr(item.Event_Location__c)}"`,
+          `data-event-sessions="${sessions.length}"`,
+          'data-event-source="ts_events"',
+        ].join(' ');
+
         return `
-          <div class="ts-events-item card">
+          <div class="ts-events-item card" ${analytics}>
             <div class="ts-event-details">
               <div class="card-body">
                 <h2 class="hit-name card-title"><a href="calendar/event-details/${item.id}/${item.title.replaceAll('/', '-')}"> ${item._highlightResult.title.value} ${sessionString}</a></h2>
@@ -259,6 +275,14 @@ searchResults.on("render", function () {
         categoryLabel.style.display = "none"; // Hide the categoryLabel span
       }
     });
+  }
+
+  // Results are rendered client-side, so ask Matomo to scan them for
+  // data-track-content blocks (it skips impressions it has already sent)
+  const hits = document.getElementById("hits");
+  if (hits) {
+    window._paq = window._paq || [];
+    window._paq.push(["trackContentImpressionsWithinNode", hits]);
   }
 });
 

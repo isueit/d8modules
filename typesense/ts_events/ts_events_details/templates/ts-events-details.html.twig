@@ -58,7 +58,16 @@
 
 
 
-<div class="program_offering_blocks ungerboeck_eventlist_details">
+{# Matomo: event metadata for Tag Manager variables (read with "DOM Element" variables) #}
+<div class="program_offering_blocks ungerboeck_eventlist_details"
+  data-event-id="{{ event.id }}"
+  data-event-title="{{ title }}"
+  data-event-program-unit="{{ event.PrimaryProgramUnit__c }}"
+  data-event-delivery="{{ event.Event_Location__c == 'Online' ? 'Online' : 'In Person' }}"
+  data-event-language="{{ event.Delivery_Language__c ?: 'English' }}"
+  data-event-location="{{ event.Event_Location__c }}"
+  data-event-sessions="{{ event.sessions|length }}"
+  data-event-source="ts_events">
   <h1 class="isu-page-title">{{ title }}</h1>
 
   <div class="event_details_wrapper">
@@ -127,7 +136,7 @@
     <div class="event-actions">
       <span class="icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="42.262" height="42.304" viewBox="0 0 42.262 42.304" fill="#c8102e"><path d="M21.131,2A19.156,19.156,0,0,0,7.6,34.695,19.141,19.141,0,0,0,34.658,7.609,19,19,0,0,0,21.131,2m0-2A21.152,21.152,0,1,1,0,21.152,21.141,21.141,0,0,1,21.131,0Z"></path><path d="M19,17.5H2.5A1.5,1.5,0,0,1,1,16V3A1.5,1.5,0,0,1,2.5,1.5H19A1.5,1.5,0,0,1,20.5,3v13A1.5,1.5,0,0,1,19,17.5Zm-16.5-1.5H19a0,0,0,0,0,0,0V3a0,0,0,0,0,0,0H2.5a0,0,0,0,0,0,0V16A0,0,0,0,0,2.5,16Z" transform="translate(10.881 12.752)"></path><path d="M20.5,0H0A.75.75,0,0,1,0-1.5H20.5A.75.75,0,0,1,20.5,0Z" transform="translate(10.881 19.502)"></path><path d="M0,4A.75.75,0,0,1-.75,3.25V.75A.75.75,0,0,1,.75.75v2.5A.75.75,0,0,1,0,4Z" transform="translate(15.881 11.002)"></path><path d="M0,4A.75.75,0,0,1-.75,3.25V.75A.75.75,0,0,1,.75.75v2.5A.75.75,0,0,1,0,4Z" transform="translate(25.881 11.002)"></path><path d="M7,0.75H0A.75.75,0,0,1,0-.75H7A.75.75,0,0,1,7,0.75Z" transform="translate(17.381 25.252)"></path><path d="M0,7A.75.75,0,0,1-.75,6.25V-.25A.75.75,0,0,1,.75-.25V6.25A.75.75,0,0,1,0,7Z" transform="translate(21.131 21.752)"></path></svg>
-        <a href="{{ path('ts_events_details.ts_event_ics-calendar', {'eventID': event.id}) }}" aria-label="Add to calendar: {{title }}" class="add-to-calendar" download>Add to Calendar</a>
+        <a href="{{ path('ts_events_details.ts_event_ics-calendar', {'eventID': event.id}) }}" aria-label="Add to calendar: {{title }}" class="add-to-calendar" data-track-content data-content-name="{{ title }}" data-content-piece="Add to Calendar" download>Add to Calendar</a>
       </span>
     </div>
 
@@ -143,13 +152,13 @@
       <span class="event_details_links">
         {% if (event.Program_Offering_Website__c) and (event.Program_Offering_Website__c != event.Registration_Link__c) %}
           <div class="event_details_more_information">
-            <a href="{{ event.Program_Offering_Website__c }}">Learn more about this event<span class="visually-hidden">: {{title }}</span></a>
+            <a href="{{ event.Program_Offering_Website__c }}" data-track-content data-content-name="{{ title }}" data-content-piece="Learn More - Event">Learn more about this event<span class="visually-hidden">: {{title }}</span></a>
           </div>
         {% endif %}
 
         {% if (event.Planned_Program_Website__c) and (event.Planned_Program_Website__c != event.Registration_Link__c) and (event.Planned_Program_Website__c != event.Program_Offering_Website__c) %}
           <div class="event_details_more_information">
-            <a href="{{ event.Planned_Program_Website__c }}">Learn more about this program<span class="visually-hidden">: {{title }}</span></a>
+            <a href="{{ event.Planned_Program_Website__c }}" data-track-content data-content-name="{{ title }}" data-content-piece="Learn More - Program">Learn more about this program<span class="visually-hidden">: {{title }}</span></a>
           </div>
         {% endif %}
       </span>
@@ -174,7 +183,7 @@
             <h2>Registration</h2>
             <div class="event_details_registration">
               <p>Don’t miss the opportunity to connect, learn, and engage. Secure your spot by registering today!</p>
-              <a class="btn btn-secondary" href="{{ event.Registration_Link__c }}" aria-label="Register for {{ title }}">Register</a>
+              <a class="btn btn-secondary" href="{{ event.Registration_Link__c }}" data-track-content data-content-name="{{ title }}" data-content-piece="Register" aria-label="Register for {{ title }}">Register</a>
             </div>
           </div>
         {% endif %}
@@ -220,4 +229,122 @@
     {% endif %}
   </div> {# .event_details_wrapper #}
 </div> {# .program_offering_blocks #}
+
+{#
+  schema.org Event structured data (JSON-LD) for Google event rich results.
+  One Event is emitted per session; all Typesense date fields are Unix
+  timestamps, so |date('c') produces ISO 8601 in the site timezone.
+#}
+{% set schema_now = 'now'|date('U') %}
+{% set schema_url = 'https://www.extension.iastate.edu/calendar/event-details/' ~ event.id ~ '/' ~ event.title|replace({'/': '-'})|url_encode %}
+{% set schema_online = event.Event_Location__c == 'Online' %}
+
+{% if schema_online %}
+  {% set schema_location = {
+    '@type': 'VirtualLocation',
+    'url': event.Program_Offering_Website__c ?: (event.Registration_Link__c ?: schema_url),
+  } %}
+{% else %}
+  {% set schema_location = {
+    '@type': 'Place',
+    'name': event.Event_Location_Site_Building__c ?: event.Event_Location__c,
+    'address': {
+      '@type': 'PostalAddress',
+      'streetAddress': event.Event_Location_Street_Address__c,
+      'addressLocality': event.Event_Location__c,
+      'addressRegion': event.Program_State__c,
+      'postalCode': event.Event_Location_Zip_Code__c,
+      'addressCountry': 'US',
+    },
+  } %}
+{% endif %}
+
+{% set schema_base = {
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  'name': event.title,
+  'url': schema_url,
+  'description': event.description|striptags|trim,
+  'eventStatus': 'https://schema.org/EventScheduled',
+  'eventAttendanceMode': schema_online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
+  'location': schema_location,
+  'organizer': {
+    '@type': 'Organization',
+    'name': 'Iowa State University Extension and Outreach',
+    'url': 'https://www.extension.iastate.edu',
+  },
+} %}
+
+{# Delivery language as a BCP 47 code; defaults to English. Unmapped languages fall back to the name. #}
+{% set schema_language_codes = {
+  'english': 'en',
+  'spanish': 'es',
+  'french': 'fr',
+  'arabic': 'ar',
+  'chinese': 'zh',
+  'vietnamese': 'vi',
+  'swahili': 'sw',
+  'karen': 'kar',
+  'burmese': 'my',
+  'kinyarwanda': 'rw',
+  'somali': 'so',
+  'portuguese': 'pt',
+  'german': 'de',
+} %}
+{% set schema_language = event.Delivery_Language__c|trim ?: 'English' %}
+{% set schema_base = schema_base|merge({
+  'inLanguage': schema_language_codes[schema_language|lower] ?? schema_language,
+}) %}
+
+{% if event.Instructor_Information_Name__c %}
+  {% set schema_base = schema_base|merge({
+    'performer': { '@type': 'Person', 'name': event.Instructor_Information_Name__c },
+  }) %}
+{% endif %}
+
+{% if event.smugmug_id %}
+  {% set schema_base = schema_base|merge({
+    'image': ['https://photos.smugmug.com/photos/' ~ event.smugmug_id ~ '/0/XL/' ~ event.smugmug_id ~ '-XL.jpg'],
+  }) %}
+{% endif %}
+
+{% if event.Registration_Link__c %}
+  {% if event.Registration_Opens__c and event.Registration_Opens__c > schema_now %}
+    {% set schema_availability = 'https://schema.org/PreOrder' %}
+  {% elseif event.Registration_Deadline__c and event.Registration_Deadline__c < schema_now %}
+    {% set schema_availability = 'https://schema.org/SoldOut' %}
+  {% else %}
+    {% set schema_availability = 'https://schema.org/InStock' %}
+  {% endif %}
+  {% set schema_offer = {
+    '@type': 'Offer',
+    'url': event.Registration_Link__c,
+    'availability': schema_availability,
+  } %}
+  {% if event.Registration_Opens__c %}
+    {% set schema_offer = schema_offer|merge({ 'validFrom': event.Registration_Opens__c|date('c') }) %}
+  {% endif %}
+  {% set schema_base = schema_base|merge({ 'offers': schema_offer }) %}
+{% endif %}
+
+{% set schema_events = [] %}
+{% if event.sessions is not empty %}
+  {% for session_start in event.sessions %}
+    {% set schema_event = schema_base|merge({ 'startDate': session_start|date('c') }) %}
+    {% if event.sessions_end_date_time[loop.index0] is defined and event.sessions_end_date_time[loop.index0] %}
+      {% set schema_event = schema_event|merge({ 'endDate': event.sessions_end_date_time[loop.index0]|date('c') }) %}
+    {% endif %}
+    {% set schema_events = schema_events|merge([schema_event]) %}
+  {% endfor %}
+{% elseif event.Start_Time_and_Date__c %}
+  {% set schema_event = schema_base|merge({ 'startDate': event.Start_Time_and_Date__c|date('c') }) %}
+  {% if event.End_Date_and_Time__c %}
+    {% set schema_event = schema_event|merge({ 'endDate': event.End_Date_and_Time__c|date('c') }) %}
+  {% endif %}
+  {% set schema_events = [schema_event] %}
+{% endif %}
+
+{% if schema_events is not empty %}
+  <script type="application/ld+json">{{ (schema_events|length == 1 ? schema_events|first : schema_events)|json_encode|raw }}</script>
+{% endif %}
 

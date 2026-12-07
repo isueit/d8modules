@@ -1,5 +1,7 @@
 <?php
 
+use Drupal\isueo_helpers\ISUEOHelpers;
+
 /**
 * Implements hook_theme().
 */
@@ -23,4 +25,39 @@ function ts_events_details_theme($existing, $type, $theme, $path) {
       ],
     ],
   ];
+}
+
+/**
+ * Implements hook_simple_sitemap_arbitrary_links_alter().
+ *
+ * Event details pages are built from the Typesense events collection rather
+ * than Drupal content, so add them to the sitemap here so search engines can
+ * find them. URLs must match the canonical URL used in ts-events-details.html.twig
+ * and the program_offering_blocks event details controller.
+ */
+function ts_events_details_simple_sitemap_arbitrary_links_alter(array &$arbitrary_links, $sitemap) {
+  // Only the main extension site hosts the canonical event pages, and only add
+  // them to the default sitemap so they aren't duplicated across sitemap types.
+  if (!ISUEOHelpers\General::is_main_extension_site() || $sitemap->id() !== 'default') {
+    return;
+  }
+
+  $per_page = 250;
+  $page = 1;
+  do {
+    $results = ISUEOHelpers\Typesense::searchCollection('events', '*', '*', '', $per_page, $page);
+    if (empty($results['hits'])) {
+      break;
+    }
+
+    foreach ($results['hits'] as $hit) {
+      $event = $hit['document'];
+      $arbitrary_links[] = [
+        'url' => 'https://www.extension.iastate.edu/calendar/event-details/' . $event['id'] . '/' . rawurlencode(str_replace('/', '-', $event['title'])),
+        'changefreq' => 'daily',
+      ];
+    }
+
+    $page++;
+  } while (($page - 1) * $per_page < $results['found']);
 }

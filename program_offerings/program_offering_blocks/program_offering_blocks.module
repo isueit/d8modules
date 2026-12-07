@@ -32,6 +32,7 @@ function program_offering_blocks_theme($existing, $type, $theme, $path) {
         'sessions' => [],
         'urls' => [],
         'registration' => [],
+        'analytics' => [],
       ],
     ],
     'program_offering_details_singlesession' => [
@@ -48,6 +49,7 @@ function program_offering_blocks_theme($existing, $type, $theme, $path) {
         'sessions' => [],
         'urls' => [],
         'registration' => [],
+        'analytics' => [],
       ],
     ],
   ];

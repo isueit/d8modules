@@ -34,9 +34,15 @@ function ts_events_collection_index_events()
     if ($event['Cancelled_Program__c'] || !$event['Public_Event__c']) {
       continue;
     }
+    // Events default to English unless a delivery language is identified
+    $event['Delivery_Language__c'] = trim($event['Delivery_Language__c'] ?? '');
+    if (empty($event['Delivery_Language__c'])) {
+      $event['Delivery_Language__c'] = 'English';
+    }
+
     $tmp = [];
     $tmp['title'] = $event['Name_Placeholder__c'];
-    if ($event['Delivery_Language__c'] != 'English') {
+    if (strtolower($event['Delivery_Language__c']) != 'english') {
       $tmp['title'] = $tmp['title'] . ' - ' . $event['Delivery_Language__c'];
     }
     $tmp['id'] = $event['Id'];

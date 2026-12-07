@@ -64,8 +64,11 @@ class EventDetailsController extends ControllerBase
       $raw = ISUEOHelpers\Typesense::searchCollection('plp_programs', $past_event['Planned_Program__c'], 'event_program_ids');
       $program = $raw['hits'][0]['document'];
 
-      return new RoutingTrustedRedirectResponse('https://www.extension.iastate.edu' . $program['url']);
+      // Past event: permanently moved to its program page
+      return new RoutingTrustedRedirectResponse('https://www.extension.iastate.edu' . $program['url'], 301);
     } catch (Exception $ex) {
+      // Left as a temporary redirect: this also catches Typesense outages, and a
+      // cached 301 would keep sending a live event's URL to the calendar.
       return new RoutingTrustedRedirectResponse('https://www.extension.iastate.edu/calendar');
     }
   }

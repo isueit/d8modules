@@ -74,11 +74,29 @@ class EventDetailsController extends ControllerBase
       $past_event = $client->collections['events_programs']->documents[$eventID]->retrieve();
       $raw = ISUEOHelpers\Typesense::searchCollection('plp_programs', $past_event['Planned_Program__c'], 'event_program_ids');
       $program = $raw['hits'][0]['document'];
-      return new RoutingTrustedRedirectResponse('https://www.extension.iastate.edu' . $program['url']);
+      // Past event: permanently moved to its program page
+      return new RoutingTrustedRedirectResponse('https://www.extension.iastate.edu' . $program['url'], 301);
     } catch (Exception $ex) {
+      // Left as a temporary redirect: this also catches Typesense outages, and a
+      // cached 301 would keep sending a live event's URL to the calendar.
       return new RoutingTrustedRedirectResponse('https://www.extension.iastate.edu/calendar');
     }
       throw new NotFoundHttpException();
+    }
+
+    $attached = ['library' => ['program_offering_blocks/program_offering_blocks_details']];
+
+    // Point search engines at the main site's copy of this event, which is
+    // the one that carries the schema.org Event markup. Cancelled and
+    // non-public events aren't in the Typesense collection, so they have no
+    // main-site page to point to.
+    if (empty($event['Cancelled_Program__c']) && !empty($event['Public_Event__c'])) {
+      // Must match the URL used by ts_events_search and ts-events-details.html.twig.
+      $canonical = 'https://www.extension.iastate.edu/calendar/event-details/'
+        . $event['Id'] . '/' . rawurlencode(str_replace('/', '-', $title));
+      $attached['html_head_link'] = [
+        [['rel' => 'canonical', 'href' => $canonical], TRUE],
+      ];
     }
 
     $element = array(
@@ -98,7 +116,13 @@ class EventDetailsController extends ControllerBase
         'program' => empty($event['Planned_Program_Website__c']) ? '' : trim($event['Planned_Program_Website__c'], '\/'),
       ],
       '#registration' => $this->get_registration_info($event),
-      '#attached' => ['library' => ['program_offering_blocks/program_offering_blocks_details']],
+      // Event metadata output as data-event-* attributes for Matomo
+      '#analytics' => [
+        'id' => $event['Id'],
+        'program_unit' => $event['PrimaryProgramUnit__c'] ?? '',
+        'language' => trim($event['Delivery_Language__c'] ?? '') ?: 'English',
+      ],
+      '#attached' => $attached,
     );
     return $element;
   }
