@@ -3,7 +3,10 @@ status: true
 dependencies:
   config:
     - field.field.paragraph.section_heading.field_section_heading
+    - field.field.paragraph.section_heading.field_section_heading_icon
     - paragraphs.paragraphs_type.section_heading
+  module:
+    - fontawesome
 id: paragraph.section_heading.default
 targetEntityType: paragraph
 bundle: section_heading
@@ -16,6 +19,12 @@ content:
     settings:
       size: 60
       placeholder: ''
+    third_party_settings: {  }
+  field_section_heading_icon:
+    type: fontawesome_icon_widget
+    weight: 1
+    region: content
+    settings: {  }
     third_party_settings: {  }
 hidden:
   created: true

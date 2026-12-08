@@ -298,21 +298,22 @@
                                   <td valign="middle" style="padding: 10px 15px !important;">
                                     <table border="0" cellpadding="0" cellspacing="0" width="100%">
                                       <tr>
-                                        {# A chosen Font Awesome icon replaces the clover. Icon fonts
+                                        {# A heading's chosen Font Awesome icon replaces the clover. Icon fonts
                                            don't render in email, so it's a server-drawn PNG in the
                                            primary accent color
                                            (_newsletter_section_icon_png_url()), drawn at 84px and
                                            shown at 42px to match the clover. If it couldn't be drawn,
                                            show neither rather than the wrong graphic. #}
-                                        {% if section_icon_png_url %}
+                                        {% set icon_png = section_icon_pngs[para.id()] ?? null %}
+                                        {% if icon_png %}
                                         <td valign="middle" style="width: 54px;">
-                                          <img src="{{ section_icon_png_url }}"
+                                          <img src="{{ icon_png }}"
                                                alt=""
                                                width="42"
                                                height="42"
                                                style="width: 42px; height: 42px; max-width: 42px; display: block; margin-right: 12px;">
                                         </td>
-                                        {% elseif show_clover_logo and not newsletter_section_icon %}
+                                        {% elseif show_clover_logo and icon_png is null %}
                                         <td valign="middle" style="width: 54px;">
                                           {# Small clover for section headings - 42px (2.6rem) - only for 4-H/Clover Kids #}
                                           <img src="https://photos.smugmug.com/WORDMARKS/Primary-4-HExtension/CloverEmblem/White/High-Res/i-kxnLLqT/0/MZxc3sZwVCcfLC829w2Sv8R4C2N9zbbcqhRVRF8L7/D/Clover_Wht-D.png"

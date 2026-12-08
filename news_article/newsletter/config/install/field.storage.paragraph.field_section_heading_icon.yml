@@ -3,10 +3,10 @@ status: true
 dependencies:
   module:
     - fontawesome
-    - node
-id: node.field_newsletter_section_icon
-field_name: field_newsletter_section_icon
-entity_type: node
+    - paragraphs
+id: paragraph.field_section_heading_icon
+field_name: field_section_heading_icon
+entity_type: paragraph
 type: fontawesome_icon
 settings: {  }
 module: fontawesome

@@ -147,12 +147,27 @@ function newsletter_update_10001()
 }
 
 /**
- * Add the permission-gated section heading icon field to newsletters.
+ * Enable the fontawesome module, which provides the section icon field type.
+ *
+ * This originally also created a newsletter-level icon field; that moved to
+ * the Section Heading paragraph in newsletter_update_10003().
  */
 function newsletter_update_10002()
 {
-  // The field type comes from the contrib fontawesome module, which is now a
-  // dependency of this module.
+  if (!\Drupal::moduleHandler()->moduleExists('fontawesome')) {
+    \Drupal::service('module_installer')->install(['fontawesome']);
+  }
+}
+
+/**
+ * Add the permission-gated icon field to the Section Heading paragraph.
+ *
+ * Sites that ran the original newsletter_update_10002() have a single
+ * newsletter-level icon field; its value is copied onto each of that
+ * newsletter's section headings and the old field is removed.
+ */
+function newsletter_update_10003()
+{
   if (!\Drupal::moduleHandler()->moduleExists('fontawesome')) {
     \Drupal::service('module_installer')->install(['fontawesome']);
   }
@@ -163,42 +178,58 @@ function newsletter_update_10002()
   $entity_type_manager = \Drupal::entityTypeManager();
 
   $field_storage = $entity_type_manager->getStorage('field_storage_config');
-  if (!$field_storage->load('node.field_newsletter_section_icon')) {
+  if (!$field_storage->load('paragraph.field_section_heading_icon')) {
     $field_storage->createFromStorageRecord(
-      $source->read('field.storage.node.field_newsletter_section_icon')
+      $source->read('field.storage.paragraph.field_section_heading_icon')
     )->save();
   }
 
   $field_config = $entity_type_manager->getStorage('field_config');
-  if (!$field_config->load('node.newsletter.field_newsletter_section_icon')) {
+  if (!$field_config->load('paragraph.section_heading.field_section_heading_icon')) {
     $field_config->createFromStorageRecord(
-      $source->read('field.field.node.newsletter.field_newsletter_section_icon')
+      $source->read('field.field.paragraph.section_heading.field_section_heading_icon')
     )->save();
   }
 
-  // Place the widget right after the header (hero) field, shifting
-  // everything below it down one so it doesn't tie with "Featured".
-  $form_display = \Drupal::service('entity_display.repository')
-    ->getFormDisplay('node', 'newsletter', 'default');
-  if (!$form_display->getComponent('field_newsletter_section_icon')) {
-    $hero = $form_display->getComponent('field_newsletter_hero');
-    $weight = ($hero['weight'] ?? 4) + 1;
-    foreach ($form_display->getComponents() as $name => $component) {
-      if (isset($component['weight']) && $component['weight'] >= $weight) {
-        $component['weight']++;
-        $form_display->setComponent($name, $component);
-      }
-    }
-    $form_display->setComponent('field_newsletter_section_icon', [
+  $display_repository = \Drupal::service('entity_display.repository');
+  $display_repository->getFormDisplay('paragraph', 'section_heading', 'default')
+    ->setComponent('field_section_heading_icon', [
       'type' => 'fontawesome_icon_widget',
-      'weight' => $weight,
+      'weight' => 1,
       'region' => 'content',
       'settings' => [],
-    ])->save();
+    ])
+    ->save();
+  // Rendered by field--paragraph--field-section-heading.html.twig, so keep
+  // it out of the paragraph's own output.
+  $display_repository->getViewDisplay('paragraph', 'section_heading', 'default')
+    ->removeComponent('field_section_heading_icon')
+    ->save();
+
+  // Move icons from the old newsletter-level field, if this site has it.
+  $old_field = $field_config->load('node.newsletter.field_newsletter_section_icon');
+  $moved = 0;
+  if ($old_field) {
+    $node_storage = $entity_type_manager->getStorage('node');
+    $nids = $node_storage->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('type', 'newsletter')
+      ->exists('field_newsletter_section_icon.icon_name')
+      ->execute();
+    foreach ($node_storage->loadMultiple($nids) as $node) {
+      $icon = $node->get('field_newsletter_section_icon')->first()->getValue();
+      foreach ($node->get('field_newsletter_content') as $item) {
+        $paragraph = $item->entity;
+        if ($paragraph && $paragraph->bundle() === 'section_heading' && $paragraph->get('field_section_heading_icon')->isEmpty()) {
+          $paragraph->set('field_section_heading_icon', $icon);
+          $paragraph->save();
+          $moved++;
+        }
+      }
+    }
+    // The storage is purged on a later cron run.
+    $old_field->delete();
   }
 
-  // Programmatically created fields aren't added to view displays, so the
-  // icon is only output through the section heading template.
-
-  return t('Added the newsletter section heading icon field. Grant the "Choose newsletter section icon" permission to the roles that should use it.');
+  return t('Added the section heading icon field (@moved existing headings given their newsletter\'s icon). Grant the "Choose newsletter section icon" permission to the roles that should use it.', ['@moved' => $moved]);
 }

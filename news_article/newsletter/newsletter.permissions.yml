@@ -24,5 +24,5 @@ upload custom newsletter hero:
 
 choose newsletter section icon:
   title: 'Choose newsletter section icon'
-  description: 'Allow users to pick a Font Awesome icon shown beside newsletter section headings in place of the 4-H clover.'
+  description: 'Allow users to pick a Font Awesome icon for each newsletter section heading, shown in place of the 4-H clover.'
   restrict access: false

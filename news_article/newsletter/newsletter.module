@@ -5,6 +5,7 @@ use Drupal\node\Entity\Node;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\views\ViewExecutable;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\node\NodeInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -39,10 +40,20 @@ function newsletter_preprocess_node(&$variables)
     $accent = _newsletter_accent_color($node);
     $variables['newsletter_accent_color'] = $accent;
     $variables['newsletter_accent_overlay'] = _newsletter_hex_to_rgba($accent, 0.85);
-    $variables['newsletter_section_icon'] = (bool) _newsletter_section_icon_class($node);
-    // PNG of the chosen icon in the primary accent color; icon fonts
-    // don't render in email.
-    $variables['section_icon_png_url'] = _newsletter_section_icon_png_url($node);
+    // Per section heading (keyed by paragraph id): a PNG of its icon in the
+    // primary accent color, since icon fonts don't render in email. '' means
+    // the heading has an icon that couldn't be drawn; headings without an
+    // icon aren't listed (and fall back to the 4-H clover).
+    $section_icon_pngs = [];
+    if ($node->hasField('field_newsletter_content')) {
+      foreach ($node->get('field_newsletter_content') as $item) {
+        $paragraph = $item->entity;
+        if ($paragraph && $paragraph->bundle() === 'section_heading' && _newsletter_section_icon_class($paragraph)) {
+          $section_icon_pngs[$paragraph->id()] = _newsletter_section_icon_png_url($paragraph) ?? '';
+        }
+      }
+    }
+    $variables['section_icon_pngs'] = $section_icon_pngs;
 
     $module_path = \Drupal::service('extension.list.module')->getPath('newsletter');
     $wordmark_filename = 'ISUEO_WordmarkWht_1080.png';
@@ -217,7 +228,7 @@ function newsletter_entity_field_access($operation, \Drupal\Core\Field\FieldDefi
   // without the custom hero upload (and vice versa).
   $gated = [
     'field_newsletter_custom_hero' => 'upload custom newsletter hero',
-    'field_newsletter_section_icon' => 'choose newsletter section icon',
+    'field_section_heading_icon' => 'choose newsletter section icon',
   ];
   $field_name = $field_definition->getName();
   if (isset($gated[$field_name])) {
@@ -305,16 +316,19 @@ function _newsletter_accent_color(NodeInterface $node): string {
 }
 
 /**
- * The Font Awesome classes for the newsletter's section heading icon.
+ * The Font Awesome classes for a section heading's icon.
+ *
+ * @param \Drupal\Core\Entity\FieldableEntityInterface $paragraph
+ *   A section_heading paragraph.
  *
  * @return string|null
  *   E.g. "fa-solid fa-seedling", or NULL when no icon is chosen.
  */
-function _newsletter_section_icon_class(NodeInterface $node): ?string {
-  if (!$node->hasField('field_newsletter_section_icon') || $node->get('field_newsletter_section_icon')->isEmpty()) {
+function _newsletter_section_icon_class(FieldableEntityInterface $paragraph): ?string {
+  if (!$paragraph->hasField('field_section_heading_icon') || $paragraph->get('field_section_heading_icon')->isEmpty()) {
     return NULL;
   }
-  $item = $node->get('field_newsletter_section_icon')->first();
+  $item = $paragraph->get('field_section_heading_icon')->first();
   $name = (string) $item->get('icon_name')->getValue();
   $style = (string) ($item->get('style')->getValue() ?: 'fa-solid');
   if (!preg_match('/^[a-z0-9-]+$/', $name) || !preg_match('/^fa[a-z-]*$/', $style)) {
@@ -324,7 +338,7 @@ function _newsletter_section_icon_class(NodeInterface $node): ?string {
 }
 
 /**
- * Builds (once) and returns a PNG of the section heading icon for email.
+ * Builds (once) and returns a PNG of a section heading's icon for email.
  *
  * Email clients can't render icon fonts, so the export uses a transparent
  * PNG of the chosen glyph, in the site's primary accent color, in place of
@@ -335,18 +349,18 @@ function _newsletter_section_icon_class(NodeInterface $node): ?string {
  * The color is part of the filename, so changing the theme's accent color
  * draws fresh images rather than serving stale ones.
  *
- * @param \Drupal\node\NodeInterface $node
- *   The newsletter node.
+ * @param \Drupal\Core\Entity\FieldableEntityInterface $paragraph
+ *   A section_heading paragraph.
  *
  * @return string|null
  *   Absolute URL to the PNG, or NULL when there's no icon or it can't be
- *   drawn (the export then shows no graphic).
+ *   drawn (the export then shows no graphic for that heading).
  */
-function _newsletter_section_icon_png_url(NodeInterface $node): ?string {
-  if (!_newsletter_section_icon_class($node)) {
+function _newsletter_section_icon_png_url(FieldableEntityInterface $paragraph): ?string {
+  if (!_newsletter_section_icon_class($paragraph)) {
     return NULL;
   }
-  $item = $node->get('field_newsletter_section_icon')->first();
+  $item = $paragraph->get('field_section_heading_icon')->first();
   $name = (string) $item->get('icon_name')->getValue();
 
   // Map the stored style ("fa-solid", "fa-brands", ...) to a bundled font.
@@ -854,7 +868,7 @@ function newsletter_preprocess_field(&$variables) {
         $variables['background_image_url'] = $hero['url'];
       }
       $variables['section_accent_color'] = _newsletter_accent_color($parent);
-      $variables['section_icon_class'] = _newsletter_section_icon_class($parent);
+      $variables['section_icon_class'] = _newsletter_section_icon_class($section_paragraph);
     }
 
     // Accessibility: if this section heading is immediately followed by a

@@ -3,6 +3,7 @@ status: true
 dependencies:
   config:
     - field.field.paragraph.section_heading.field_section_heading
+    - field.field.paragraph.section_heading.field_section_heading_icon
     - paragraphs.paragraphs_type.section_heading
   module:
     - field_formatter_class
@@ -21,4 +22,6 @@ content:
         class: ''
     weight: 0
     region: content
-hidden: {  }
+hidden:
+  # Rendered by field--paragraph--field-section-heading.html.twig instead.
+  field_section_heading_icon: true
