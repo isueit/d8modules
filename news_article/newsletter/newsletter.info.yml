@@ -22,3 +22,4 @@ dependencies:
   - drupal:quick_node_clone
   - drupal:select_or_other
   - drupal:taxonomy
+  - fontawesome:fontawesome

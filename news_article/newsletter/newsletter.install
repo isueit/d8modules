@@ -145,3 +145,60 @@ function newsletter_update_10001()
 
   return t('Added the custom newsletter hero image field. Grant the "Upload custom newsletter hero" permission to the roles that should use it.');
 }
+
+/**
+ * Add the permission-gated section heading icon field to newsletters.
+ */
+function newsletter_update_10002()
+{
+  // The field type comes from the contrib fontawesome module, which is now a
+  // dependency of this module.
+  if (!\Drupal::moduleHandler()->moduleExists('fontawesome')) {
+    \Drupal::service('module_installer')->install(['fontawesome']);
+  }
+
+  $source = new \Drupal\Core\Config\FileStorage(
+    \Drupal::service('extension.list.module')->getPath('newsletter') . '/config/install'
+  );
+  $entity_type_manager = \Drupal::entityTypeManager();
+
+  $field_storage = $entity_type_manager->getStorage('field_storage_config');
+  if (!$field_storage->load('node.field_newsletter_section_icon')) {
+    $field_storage->createFromStorageRecord(
+      $source->read('field.storage.node.field_newsletter_section_icon')
+    )->save();
+  }
+
+  $field_config = $entity_type_manager->getStorage('field_config');
+  if (!$field_config->load('node.newsletter.field_newsletter_section_icon')) {
+    $field_config->createFromStorageRecord(
+      $source->read('field.field.node.newsletter.field_newsletter_section_icon')
+    )->save();
+  }
+
+  // Place the widget right after the header (hero) field, shifting
+  // everything below it down one so it doesn't tie with "Featured".
+  $form_display = \Drupal::service('entity_display.repository')
+    ->getFormDisplay('node', 'newsletter', 'default');
+  if (!$form_display->getComponent('field_newsletter_section_icon')) {
+    $hero = $form_display->getComponent('field_newsletter_hero');
+    $weight = ($hero['weight'] ?? 4) + 1;
+    foreach ($form_display->getComponents() as $name => $component) {
+      if (isset($component['weight']) && $component['weight'] >= $weight) {
+        $component['weight']++;
+        $form_display->setComponent($name, $component);
+      }
+    }
+    $form_display->setComponent('field_newsletter_section_icon', [
+      'type' => 'fontawesome_icon_widget',
+      'weight' => $weight,
+      'region' => 'content',
+      'settings' => [],
+    ])->save();
+  }
+
+  // Programmatically created fields aren't added to view displays, so the
+  // icon is only output through the section heading template.
+
+  return t('Added the newsletter section heading icon field. Grant the "Choose newsletter section icon" permission to the roles that should use it.');
+}

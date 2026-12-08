@@ -243,12 +243,11 @@ $html = preg_replace('/<table\b(?=[^>]*\bcellpadding=)(?=[^>]*\bcellspacing=)/i'
   }
 
   /**
-   * Determines the newsletter's brand color from its selected banner image.
+   * Determines the newsletter's accent color.
    *
-   * Mirrors the "hero_fallback_color" logic in
-   * node--newsletter--newsletter-export.html.twig: the 4-H banners are
-   * green, the general one is ISU red. Colors match the theme's
-   * .btn-outline-success/-danger (base.css).
+   * Shared with the page, print and export template logic via
+   * _newsletter_accent_color(): preset banners keep their own green/red,
+   * a custom upload or no banner uses the site's primary color.
    *
    * @param \Drupal\node\NodeInterface $node
    *   The newsletter node.
@@ -257,10 +256,7 @@ $html = preg_replace('/<table\b(?=[^>]*\bcellpadding=)(?=[^>]*\bcellspacing=)/i'
    *   A hex color.
    */
   protected function getBrandColor(NodeInterface $node) {
-    // Shared with the page/print logic so a custom uploaded hero (which
-    // overrides the preset) gets the same color everywhere.
-    $hero = _newsletter_hero_info($node);
-    return $hero ? $hero['color'] : '#c8102e';
+    return _newsletter_accent_color($node);
   }
 
   /**

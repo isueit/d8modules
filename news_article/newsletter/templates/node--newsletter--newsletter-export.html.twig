@@ -40,7 +40,11 @@
 
         {# Get hero background image #}
         {% set hero_image_url = '' %}
-        {% set hero_fallback_color = '#c8102e' %}
+        {# Accent color and its 85% overlay come from _newsletter_accent_color()
+           (newsletter_preprocess_node()): preset banners keep their own
+           green/red, a custom upload or no banner uses the site's primary color. #}
+        {% set hero_fallback_color = newsletter_accent_color|default('#c8102e') %}
+        {% set hero_overlay_color = newsletter_accent_overlay|default('rgba(200, 16, 46, 0.85)') %}
         {% if node.field_newsletter_hero is not empty %}
           {% set hero_paragraph = node.field_newsletter_hero.0.entity %}
           {% if hero_paragraph %}
@@ -50,26 +54,15 @@
                 {% set module_path = 'modules/custom/d8modules/news_article/newsletter' %}
                 {% set base_url_clean = url('<front>')|render|trim('/') %}
                 {% set hero_image_url = base_url_clean ~ '/' ~ module_path ~ '/images/' ~ image_value ~ '.png' %}
-                {# Match the fallback shown when the image itself can't load
-                   (e.g. blocked/unreachable) to that image's own palette:
-                   the 4-H banners are green, the general one is ISU red.
-                   Colors match the theme's .btn-outline-success/-danger
-                   (base.css) so the banner and buttons use the same brand
-                   green/red rather than an approximated shade. #}
-                {% set is_green_banner = image_value in ['4h_dark', '4h_light'] %}
-                {% set hero_fallback_color = is_green_banner ? '#008540' : '#c8102e' %}
-                {% set hero_overlay_color = is_green_banner ? 'rgba(0, 133, 64, 0.85)' : 'rgba(200, 16, 46, 0.85)' %}
               {% endif %}
             {% endif %}
           {% endif %}
         {% endif %}
 
         {# A custom uploaded hero (set in newsletter_preprocess_node())
-           overrides the preset banner. Its colors are ISU red. #}
+           overrides the preset banner. #}
         {% if custom_hero_url %}
           {% set hero_image_url = custom_hero_url %}
-          {% set hero_fallback_color = custom_hero_color %}
-          {% set hero_overlay_color = 'rgba(200, 16, 46, 0.85)' %}
         {% endif %}
 
         {# Check if this is a 4-H or Clover Kids newsletter to show clover logo #}
@@ -305,7 +298,21 @@
                                   <td valign="middle" style="padding: 10px 15px !important;">
                                     <table border="0" cellpadding="0" cellspacing="0" width="100%">
                                       <tr>
-                                        {% if show_clover_logo %}
+                                        {# A chosen Font Awesome icon replaces the clover. Icon fonts
+                                           don't render in email, so it's a server-drawn PNG in the
+                                           primary accent color
+                                           (_newsletter_section_icon_png_url()), drawn at 84px and
+                                           shown at 42px to match the clover. If it couldn't be drawn,
+                                           show neither rather than the wrong graphic. #}
+                                        {% if section_icon_png_url %}
+                                        <td valign="middle" style="width: 54px;">
+                                          <img src="{{ section_icon_png_url }}"
+                                               alt=""
+                                               width="42"
+                                               height="42"
+                                               style="width: 42px; height: 42px; max-width: 42px; display: block; margin-right: 12px;">
+                                        </td>
+                                        {% elseif show_clover_logo and not newsletter_section_icon %}
                                         <td valign="middle" style="width: 54px;">
                                           {# Small clover for section headings - 42px (2.6rem) - only for 4-H/Clover Kids #}
                                           <img src="https://photos.smugmug.com/WORDMARKS/Primary-4-HExtension/CloverEmblem/White/High-Res/i-kxnLLqT/0/MZxc3sZwVCcfLC829w2Sv8R4C2N9zbbcqhRVRF8L7/D/Clover_Wht-D.png"

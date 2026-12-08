@@ -21,3 +21,8 @@ upload custom newsletter hero:
   title: 'Upload custom newsletter hero'
   description: 'Allow users to upload their own newsletter hero image in place of the preset banners.'
   restrict access: true
+
+choose newsletter section icon:
+  title: 'Choose newsletter section icon'
+  description: 'Allow users to pick a Font Awesome icon shown beside newsletter section headings in place of the 4-H clover.'
+  restrict access: false

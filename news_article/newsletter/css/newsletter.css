@@ -182,6 +182,8 @@ tr.paragraph-type--featured-image td.field-multiple-drag:after {
 /* ## HERO IMAGE AND TITLE
 /* --------------------------------------  */
 .newsletter-hero-wrapper {
+  /* Shows while the banner loads, or behind a transparent custom upload. */
+  background-color: var(--newsletter-accent-color, var(--primary-color));
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -300,10 +302,9 @@ ul.newsletter-section-index li::before {
     align-items: center;
     position: relative;
     margin: 2.5rem 0;
-    background: #008540;
-}
-.newsletter-section-heading-wrapper--with-clover {
-  background: #008540;
+    /* Set inline from _newsletter_accent_color(): preset banner color, else
+       the site's primary color (4-H green for 4-H newsletters with no banner). */
+    background-color: var(--newsletter-accent-color, var(--primary-color));
 }
 h2.newsletter-section-heading {
     color: #fff;
@@ -339,6 +340,18 @@ h2.newsletter-section-heading {
     z-index: 2;
     flex-shrink: 0;
     margin-left: -28px;
+}
+/* Font Awesome icon chosen in place of the clover: circle border matches
+   the bar, icon uses the site's primary accent color (theme setting,
+   gold by default). Mirrored in the email PNG by
+   _newsletter_section_icon_png_url(). */
+.logo-circle--icon {
+    border-color: var(--newsletter-accent-color, var(--primary-color));
+}
+.logo-circle--icon i {
+    font-size: 1.9rem;
+    line-height: 1;
+    color: var(--primary-accent-color, #f1be48);
 }
 
 /* --------------------------------------  */
@@ -655,6 +668,10 @@ h2.newsletter-section-heading {
   .logo-circle img,
   .isueo-newsletter .layout__region .logo-circle img {
     height: 2rem;
+  }
+  .logo-circle--icon i {
+    font-size: 1.6rem;
+    color: var(--newsletter-print-color, #c8102e) !important;
   }
   .newsletter-section-heading-wrapper {
     gap: .3rem;

@@ -64,10 +64,15 @@
   {% endif %}
 
   {# Loop through all items #}
+  {# A chosen Font Awesome icon takes the clover's place in the circle. #}
+  {% set has_icon = section_icon_class is not empty %}
   {% for item in items %}
-    <div class="newsletter-section-heading-wrapper{% if show_clover_logo %} newsletter-section-heading-wrapper--with-clover{% endif %}" {% if background_image_url %}style="background-image: url('{{ background_image_url }}'); background-size: cover; background-position: center;"{% endif %}>
-      {# Show logo only if featured image matches #}
-        {% if show_clover_logo %}
+    <div class="newsletter-section-heading-wrapper{% if has_icon or show_clover_logo %} newsletter-section-heading-wrapper--with-clover{% endif %}{% if has_icon %} newsletter-section-heading-wrapper--with-icon{% endif %}" style="{% if section_accent_color %}--newsletter-accent-color: {{ section_accent_color }};{% endif %}{% if background_image_url %} background-image: url('{{ background_image_url }}'); background-size: cover; background-position: center;{% endif %}">
+        {% if has_icon %}
+        <div class="logo-circle logo-circle--icon">
+          <i class="{{ section_icon_class }}" aria-hidden="true"></i>
+        </div>
+        {% elseif show_clover_logo %}
         <div class="logo-circle">
           <img loading="lazy" src="https://photos.smugmug.com/WORDMARKS/Primary-4-HExtension/CloverEmblem/Green/No-Border/High-Res/i-4XFdgtJ/0/LRjBkvb7ZT7bGSzTT4rms9FgQLpnX4J8VXqP6Zd55/D/Clover_NoBorder1080-D.png" alt="4-H clover emblem.">
         </div>
