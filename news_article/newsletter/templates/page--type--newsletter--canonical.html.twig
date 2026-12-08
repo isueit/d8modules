@@ -93,8 +93,18 @@
 		{% if featured_image_url %}
 			{% set image_name_clean = featured_image_name|replace({'.png': '', '.jpg': '', '.jpeg': '', '.gif': '', '.webp': '', '.svg': ''}) %}
 			{# Show title with background image wrapper #}
-			<div class="newsletter-hero-wrapper newsletter-hero--{{ image_name_clean }}" style="background-image: url('{{ featured_image_url }}');">
-				<div class="newsletter-hero-label-wrapper">
+			{# hero_title_hidden: title excluded (Exclude Node Title) - kept for
+			   screen readers and print only, no overlay.
+			   hero_image_full: a custom image with its title excluded most likely
+			   contains the title, so show it uncropped as an <img>
+			   (cover-cropping could cut its text off).
+			   hero_overlay: custom image with the title shown - the "Darker"
+			   Layout Builder overlay goes behind the title band for contrast. #}
+			<div class="newsletter-hero-wrapper newsletter-hero--{{ image_name_clean }}{% if hero_title_hidden %} newsletter-hero-wrapper--title-hidden{% endif %}{% if hero_image_full %} newsletter-hero-wrapper--full-image{% endif %}"{% if not hero_image_full %} style="background-image: url('{{ featured_image_url }}');"{% endif %}>
+				{% if hero_image_full %}
+					<img class="newsletter-hero-image d-print-none" src="{{ featured_image_url }}" alt="">
+				{% endif %}
+				<div class="newsletter-hero-label-wrapper{% if hero_overlay %} newsletter-hero-label-wrapper--overlay layout--background-overlay--darker{% endif %}">
 					<div class="newsletter-hero-label container">
 					{# Print-only: replaces the branded wordmark (hidden for print
 					   in css/newsletter.css) with a plain text masthead line. #}

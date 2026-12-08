@@ -203,6 +203,38 @@ tr.paragraph-type--featured-image td.field-multiple-drag:after {
     width: 100%;
     position: absolute;
 }
+/* Custom image with the title shown: the "Darker" Layout Builder overlay
+   (layout--background-overlay--darker, black at 70%) sits behind the title
+   band only, so the top of the photo stays bright. The overlay's own rule
+   sets position: relative; keep the band pinned to the bottom. */
+.newsletter-hero-wrapper .newsletter-hero-label-wrapper--overlay {
+    position: absolute;
+    padding: 1.5rem 0 1rem;
+}
+/* Title excluded (Exclude Node Title): kept for screen readers and print
+   only. A custom image is then shown whole rather than cover-cropped, since
+   it most likely contains the title. */
+.newsletter-hero-wrapper--full-image {
+    min-height: 0;
+}
+.newsletter-hero-image {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+@media screen {
+    .newsletter-hero-wrapper--title-hidden .newsletter-hero-label-wrapper {
+        position: absolute !important;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+}
 .newsletter-hero-label.container h1.isu-page-title img {
     max-width: 6rem;
     margin-right: 1rem;
@@ -581,8 +613,14 @@ h2.newsletter-section-heading {
 		padding: 0 0 1rem;
 		border-bottom: 3px solid var(--newsletter-print-color, #c8102e);
 	}
-	.newsletter-hero-label-wrapper {
+	.newsletter-hero-label-wrapper,
+	.newsletter-hero-wrapper .newsletter-hero-label-wrapper--overlay {
 		position: static;
+		padding: 0;
+	}
+	/* No photo in print, so no overlay either. */
+	.newsletter-hero-label-wrapper--overlay::before {
+		display: none !important;
 	}
 	.newsletter-hero-label.container {
 		position: relative;
