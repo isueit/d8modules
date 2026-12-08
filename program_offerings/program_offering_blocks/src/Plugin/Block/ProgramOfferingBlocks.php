@@ -206,7 +206,7 @@ class ProgramOfferingBlocks extends BlockBase
         }
 
         // This is needed when counties is Include All
-        if (count($config_counties) == 1 && $config_counties[0] == '') {
+        if (count($config_counties) == 1 && reset($config_counties) === '') {
           $found = true;
         }
 
