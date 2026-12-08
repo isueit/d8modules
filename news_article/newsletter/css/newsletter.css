@@ -204,12 +204,11 @@ tr.paragraph-type--featured-image td.field-multiple-drag:after {
     position: absolute;
 }
 /* Custom image with the title shown: the "Darker" Layout Builder overlay
-   (layout--background-overlay--darker, black at 70%) sits behind the title
-   band only, so the top of the photo stays bright. The overlay's own rule
-   sets position: relative; keep the band pinned to the bottom. */
-.newsletter-hero-wrapper .newsletter-hero-label-wrapper--overlay {
+   (layout--background-overlay--darker, black at 70%) covers the whole
+   image. Its rule sets position: relative on the hero's direct children;
+   keep the title band pinned to the bottom. */
+.newsletter-hero-wrapper--overlay > .newsletter-hero-label-wrapper {
     position: absolute;
-    padding: 1.5rem 0 1rem;
 }
 /* Title excluded (Exclude Node Title): kept for screen readers and print
    only. A custom image is then shown whole rather than cover-cropped, since
@@ -614,12 +613,11 @@ h2.newsletter-section-heading {
 		border-bottom: 3px solid var(--newsletter-print-color, #c8102e);
 	}
 	.newsletter-hero-label-wrapper,
-	.newsletter-hero-wrapper .newsletter-hero-label-wrapper--overlay {
+	.newsletter-hero-wrapper--overlay > .newsletter-hero-label-wrapper {
 		position: static;
-		padding: 0;
 	}
 	/* No photo in print, so no overlay either. */
-	.newsletter-hero-label-wrapper--overlay::before {
+	.newsletter-hero-wrapper--overlay::before {
 		display: none !important;
 	}
 	.newsletter-hero-label.container {

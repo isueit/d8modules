@@ -897,7 +897,7 @@ function newsletter_preprocess_page(&$variables) {
     if ($hero = _newsletter_hero_info($node)) {
       $variables['featured_image_url'] = $hero['url'];
       $variables['featured_image_name'] = $hero['name'];
-      // Custom uploads can't be checked for contrast, so the title band
+      // Custom uploads can't be checked for contrast, so the whole banner
       // always gets the "Darker" overlay (see _newsletter_custom_hero_email_url()
       // for the numbers) - unless the title is excluded (Exclude Node
       // Title), in which case there's no text on the image to protect.
