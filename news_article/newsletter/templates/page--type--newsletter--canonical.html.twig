@@ -98,9 +98,10 @@
 			   hero_image_full: a custom image with its title excluded most likely
 			   contains the title, so show it uncropped as an <img>
 			   (cover-cropping could cut its text off).
-			   hero_overlay: custom image with the title shown - the "Darker"
-			   Layout Builder overlay covers the whole image for contrast. #}
-			<div class="newsletter-hero-wrapper newsletter-hero--{{ image_name_clean }}{% if hero_title_hidden %} newsletter-hero-wrapper--title-hidden{% endif %}{% if hero_image_full %} newsletter-hero-wrapper--full-image{% endif %}{% if hero_overlay %} newsletter-hero-wrapper--overlay layout--background-overlay--darker{% endif %}"{% if not hero_image_full %} style="background-image: url('{{ featured_image_url }}');"{% endif %}>
+			   hero_overlay: custom image with the title shown - the "ISU
+			   Background" Layout Builder overlay covers the whole image for
+			   contrast (strengthened in css/newsletter.css). #}
+			<div class="newsletter-hero-wrapper newsletter-hero--{{ image_name_clean }}{% if hero_title_hidden %} newsletter-hero-wrapper--title-hidden{% endif %}{% if hero_image_full %} newsletter-hero-wrapper--full-image{% endif %}{% if hero_overlay %} newsletter-hero-wrapper--overlay layout--background-overlay--isu{% endif %}"{% if not hero_image_full %} style="background-image: url('{{ featured_image_url }}');"{% endif %}>
 				{% if hero_image_full %}
 					<img class="newsletter-hero-image d-print-none" src="{{ featured_image_url }}" alt="">
 				{% endif %}

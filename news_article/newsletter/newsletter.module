@@ -516,12 +516,13 @@ function _newsletter_save_generated_image(string $data, string $uri): ?string {
 /**
  * Builds (once) the email copy of a custom hero with the overlay baked in.
  *
- * On the site the title sits on the "Darker" Layout Builder overlay
- * (layout--background-overlay--darker, black at 70%), which guarantees
- * WCAG AA contrast for white text over any photo (8.5:1 even over pure
- * white). Email clients drop the pseudo-element that draws it and Outlook
- * ignores rgba() backgrounds, so the export uses a copy of the upload with
- * the same 70% black drawn in, cropped to the 600x220 header at 2x.
+ * On the site the banner gets the "ISU Background" Layout Builder overlay
+ * (layout--background-overlay--isu, #07333e), raised from its stock 50% to
+ * 70% in css/newsletter.css. That guarantees WCAG AA for white text over
+ * any photo: 5.32:1 even over pure white (50% would only be 2.99:1).
+ * Email clients drop the pseudo-element that draws it and Outlook ignores
+ * rgba() backgrounds, so the export uses a copy of the upload with the same
+ * 70% ISU overlay drawn in, cropped to the 600x220 header at 2x.
  *
  * @param \Drupal\file\FileInterface $file
  *   The uploaded custom hero.
@@ -530,8 +531,9 @@ function _newsletter_save_generated_image(string $data, string $uri): ?string {
  *   Absolute URL of the copy, or NULL if it couldn't be made (logged).
  */
 function _newsletter_custom_hero_email_url($file): ?string {
-  // One copy per upload; a replaced image is a new file id.
-  $uri = 'public://newsletter/hero-email/' . $file->id() . '.jpg';
+  // One copy per upload (a replaced image is a new file id). The overlay
+  // name is in the filename so changing the overlay makes fresh copies.
+  $uri = 'public://newsletter/hero-email/' . $file->id() . '-isu70.jpg';
   if (file_exists($uri)) {
     return \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
   }
@@ -562,9 +564,10 @@ function _newsletter_custom_hero_email_url($file): ?string {
     (int) round(($source_width - $crop_width) / 2), (int) round(($source_height - $crop_height) / 2),
     $width, $height, $crop_width, $crop_height
   );
-  // 70% black: GD alpha runs 0 (opaque) to 127 (transparent).
+  // ISU overlay color (#07333e) at 70%: GD alpha runs 0 (opaque) to 127
+  // (transparent).
   imagealphablending($copy, TRUE);
-  imagefilledrectangle($copy, 0, 0, $width, $height, imagecolorallocatealpha($copy, 0, 0, 0, (int) round(127 * 0.3)));
+  imagefilledrectangle($copy, 0, 0, $width, $height, imagecolorallocatealpha($copy, 7, 51, 62, (int) round(127 * 0.3)));
 
   ob_start();
   imagejpeg($copy, NULL, 85);
@@ -898,8 +901,8 @@ function newsletter_preprocess_page(&$variables) {
       $variables['featured_image_url'] = $hero['url'];
       $variables['featured_image_name'] = $hero['name'];
       // Custom uploads can't be checked for contrast, so the whole banner
-      // always gets the "Darker" overlay (see _newsletter_custom_hero_email_url()
-      // for the numbers) - unless the title is excluded (Exclude Node
+      // always gets the "ISU Background" overlay, strengthened to 70% (see
+      // _newsletter_custom_hero_email_url() for the numbers) - unless the title is excluded (Exclude Node
       // Title), in which case there's no text on the image to protect.
       $variables['hero_title_hidden'] = $hero['hide_title'];
       $variables['hero_overlay'] = $hero['name'] === 'custom' && !$hero['hide_title'];
@@ -907,9 +910,6 @@ function newsletter_preprocess_page(&$variables) {
       // title itself, so show it whole rather than cover-cropped. Presets
       // keep their cropped banner (shown whole they'd be ~3x taller).
       $variables['hero_image_full'] = $hero['name'] === 'custom' && $hero['hide_title'];
-      if ($variables['hero_overlay']) {
-        $variables['#attached']['library'][] = 'layout_builder_base_library/layout-builder-base-library';
-      }
     }
  // Check if the archive exclude checkbox is NOT checked
     $exclude_from_archive = $node->hasField('field_newsletter_archive_exclude') 

@@ -203,10 +203,17 @@ tr.paragraph-type--featured-image td.field-multiple-drag:after {
     width: 100%;
     position: absolute;
 }
-/* Custom image with the title shown: the "Darker" Layout Builder overlay
-   (layout--background-overlay--darker, black at 70%) covers the whole
-   image. Its rule sets position: relative on the hero's direct children;
-   keep the title band pinned to the bottom. */
+/* Custom image with the title shown: the "ISU Background" Layout Builder
+   overlay (layout--background-overlay--isu, iastate_theme layout-builder.css)
+   covers the whole image. Its stock 50% only reaches 2.99:1 for white text
+   over a white photo, so on the newsletter hero it's raised to 70%:
+   5.32:1 worst case, passing WCAG AA for any upload. Keep in sync with
+   _newsletter_custom_hero_email_url().
+   The overlay's rule sets position: relative on the hero's direct
+   children; keep the title band pinned to the bottom. */
+.newsletter-hero-wrapper--overlay.layout--background-overlay--isu::before {
+    background-color: rgba(7, 51, 62, 0.7);
+}
 .newsletter-hero-wrapper--overlay > .newsletter-hero-label-wrapper {
     position: absolute;
 }
