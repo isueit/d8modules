@@ -347,11 +347,19 @@ h2.newsletter-section-heading {
    _newsletter_section_icon_png_url(). */
 .logo-circle--icon {
     border-color: var(--newsletter-accent-color, var(--primary-color));
-}
-.logo-circle--icon i {
-    font-size: 1.9rem;
-    line-height: 1;
+    /* On the circle, not the icon: Font Awesome's JS swaps the <i> for an
+       <svg> that paints with currentColor, so it inherits this. */
     color: var(--primary-accent-color, #f1be48);
+}
+/* 1.8em tall either way: as an inline SVG once FA's JS has run (its
+   .svg-inline--fa default is 1em), or as a font glyph before/without it. */
+.logo-circle--icon > svg {
+    height: 1.8em;
+    width: auto;
+}
+.logo-circle--icon > i {
+    font-size: 1.8em;
+    line-height: 1;
 }
 
 /* --------------------------------------  */
@@ -669,8 +677,7 @@ h2.newsletter-section-heading {
   .isueo-newsletter .layout__region .logo-circle img {
     height: 2rem;
   }
-  .logo-circle--icon i {
-    font-size: 1.6rem;
+  .logo-circle--icon {
     color: var(--newsletter-print-color, #c8102e) !important;
   }
   .newsletter-section-heading-wrapper {
