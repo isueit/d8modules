@@ -330,11 +330,36 @@ function _newsletter_section_icon_class(FieldableEntityInterface $paragraph): ?s
   }
   $item = $paragraph->get('field_section_heading_icon')->first();
   $name = (string) $item->get('icon_name')->getValue();
-  $style = (string) ($item->get('style')->getValue() ?: 'fa-solid');
-  if (!preg_match('/^[a-z0-9-]+$/', $name) || !preg_match('/^fa[a-z-]*$/', $style)) {
+  if (!preg_match('/^[a-z0-9-]+$/', $name)) {
     return NULL;
   }
-  return $style . ' fa-' . $name;
+  return 'fa-' . _newsletter_icon_style((string) $item->get('style')->getValue()) . ' fa-' . $name;
+}
+
+/**
+ * Normalizes a stored Font Awesome style to a free style name.
+ *
+ * The fontawesome field widget stores its "fas"/"far" option values with
+ * an extra "fa-" prefix ("fa-fas", "fa-far"), which isn't a real class;
+ * brand icons come through as "fa-brands", and the CKEditor dialog uses
+ * the short "fas" form. Accept all of them.
+ *
+ * @return string
+ *   "solid", "regular" or "brands". Pro-only styles (light, thin,
+ *   duotone, kit uploads) fall back to "solid", since only Font Awesome
+ *   Free is loaded on the site and bundled for the email PNG.
+ */
+function _newsletter_icon_style(string $stored): string {
+  $style = preg_replace('/^fa-/', '', strtolower(trim($stored)));
+  $map = [
+    'fas' => 'solid',
+    'solid' => 'solid',
+    'far' => 'regular',
+    'regular' => 'regular',
+    'fab' => 'brands',
+    'brands' => 'brands',
+  ];
+  return $map[$style] ?? 'solid';
 }
 
 /**
@@ -363,13 +388,9 @@ function _newsletter_section_icon_png_url(FieldableEntityInterface $paragraph): 
   $item = $paragraph->get('field_section_heading_icon')->first();
   $name = (string) $item->get('icon_name')->getValue();
 
-  // Map the stored style ("fa-solid", "fa-brands", ...) to a bundled font.
-  // Pro-only styles (light, thin, duotone, ...) fall back to solid.
+  // Map the stored style to a bundled font.
   $fonts = ['solid' => 'fa-solid-900.ttf', 'regular' => 'fa-regular-400.ttf', 'brands' => 'fa-brands-400.ttf'];
-  $style = preg_replace('/^fa-/', '', (string) $item->get('style')->getValue());
-  if (!isset($fonts[$style])) {
-    $style = 'solid';
-  }
+  $style = _newsletter_icon_style((string) $item->get('style')->getValue());
 
   $color = _newsletter_primary_accent_color();
   $uri = 'public://newsletter/section-icons/' . $style . '-' . $name . '-' . ltrim($color, '#') . '.png';
