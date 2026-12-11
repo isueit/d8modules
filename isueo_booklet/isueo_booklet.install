@@ -1,0 +1,97 @@
+<?php
+
+/**
+ * @file
+ * Install and uninstall functions for isueo_booklet.
+ */
+
+use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\isueo_helpers\ISUEOHelpers\Wrappers;
+
+/**
+ * Implements hook_install().
+ */
+function isueo_booklet_install($is_syncing) {
+  if (!$is_syncing) {
+    isueo_booklet_allow_optional_paragraph_types();
+    isueo_booklet_apply_sitemap_settings();
+  }
+  isueo_booklet_handle_permissions(TRUE);
+}
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Runs before Drupal removes this module's config. The content type is owned
+ * by this module, so its fields and displays are removed with it.
+ */
+function isueo_booklet_uninstall($is_syncing) {
+  isueo_booklet_handle_permissions(FALSE);
+
+  // Delete booklet pages in small batches.
+  $node_storage = \Drupal::entityTypeManager()->getStorage('node');
+  $nids = $node_storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('type', 'isueo_booklet')
+    ->execute();
+  foreach (array_chunk($nids, 50) as $chunk) {
+    $node_storage->delete($node_storage->loadMultiple($chunk));
+    $node_storage->resetCache($chunk);
+  }
+
+  // Their paragraphs, including ones only in older revisions.
+  isueo_paragraphs_delete_orphans([
+    'parent_type' => 'node',
+    'parent_field_name' => 'field_add_booklet_content',
+  ]);
+
+  // Drupal doesn't delete a field storage when its last field is removed as
+  // part of a module uninstall. A config import removes them itself.
+  if (!$is_syncing) {
+    $field_names = [
+      'field_add_booklet_content',
+      'field_booklet_cover_image',
+      'field_booklet_cover_logos',
+      'field_booklet_cover_mosaic',
+      'field_booklet_cover_style',
+      'field_booklet_parent',
+      'field_booklet_root',
+      'field_booklet_subtitle',
+      'field_booklet_toc',
+      'field_booklet_toc_depth',
+      'field_booklet_weight',
+    ];
+    foreach ($field_names as $field_name) {
+      if ($storage = FieldStorageConfig::loadByName('node', $field_name)) {
+        $storage->delete();
+      }
+    }
+  }
+}
+
+
+/**
+ * Grants or revokes the Content Editor role's booklet permissions.
+ *
+ * The same permissions newsletter gives for its content type. Some come from
+ * optional modules (Quick Node Clone, Override Node Options, View
+ * Unpublished); Drupal won't save a role with a permission that doesn't exist,
+ * so only the ones available on this site are granted.
+ */
+function isueo_booklet_handle_permissions(bool $grant_permissions) {
+  $permissions = [
+    'clone isueo_booklet content',
+    'create isueo_booklet content',
+    'delete any isueo_booklet content',
+    'edit any isueo_booklet content',
+    'override isueo_booklet authored on option',
+    'override isueo_booklet published option',
+    'override isueo_booklet sticky option',
+    'view any unpublished isueo_booklet content',
+  ];
+  if ($grant_permissions) {
+    $available = \Drupal::service('user.permissions')->getPermissions();
+    $permissions = array_values(array_filter($permissions, fn($permission) => isset($available[$permission])));
+  }
+  Wrappers::changeRolePermissions('content_editor', $permissions, $grant_permissions);
+}

@@ -1,0 +1,122 @@
+<?php
+
+/**
+ * @file
+ * Booklets: multi-page publications built from isueo_booklet pages.
+ */
+
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\paragraphs\ParagraphsTypeInterface;
+
+/**
+ * Implements hook_help().
+ */
+function isueo_booklet_help($route_name, RouteMatchInterface $route_match) {
+  if ($route_name == 'help.page.isueo_booklet') {
+    return '<p>' . t('Publishes multi-page booklets, such as reports and fair books, as accessible web pages. A booklet starts with its cover page; every other page belongs to a booklet and has a parent page.') . '</p>';
+  }
+}
+
+/**
+ * Returns the optional paragraph types booklet pages may use.
+ *
+ * These ship in isueo_paragraphs/config/optional and exist only on sites that
+ * have their custom block module and Inline Entity Form, so they can't be in
+ * the shipped field config. isueo_booklet_allow_optional_paragraph_types()
+ * adds whichever exist.
+ */
+function isueo_booklet_optional_paragraph_types() {
+  return ['card_blocks', 'content_card', 'feature_with_large_image_block', 'image_card'];
+}
+
+/**
+ * Allows the optional paragraph types that exist on this site.
+ *
+ * @param string[]|null $type_ids
+ *   Types to add, or NULL for all optional types that exist.
+ */
+function isueo_booklet_allow_optional_paragraph_types(?array $type_ids = NULL) {
+  $field = \Drupal::entityTypeManager()->getStorage('field_config')->load('node.isueo_booklet.field_add_booklet_content');
+  if (!$field) {
+    return;
+  }
+  $type_ids = array_intersect($type_ids ?? isueo_booklet_optional_paragraph_types(), isueo_booklet_optional_paragraph_types());
+  $existing = \Drupal::entityTypeManager()->getStorage('paragraphs_type')->loadMultiple($type_ids);
+
+  $settings = $field->getSetting('handler_settings');
+  $changed = FALSE;
+  foreach (array_keys($existing) as $type_id) {
+    if (!isset($settings['target_bundles'][$type_id])) {
+      $settings['target_bundles'][$type_id] = $type_id;
+      $settings['target_bundles_drag_drop'][$type_id]['enabled'] = TRUE;
+      $settings['target_bundles_drag_drop'][$type_id]['weight'] ??= 20;
+      $changed = TRUE;
+    }
+  }
+  if ($changed) {
+    $field->setSetting('handler_settings', $settings)->save();
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for paragraphs_type.
+ *
+ * Optional paragraph types are created when a site installs their block
+ * module after this one.
+ */
+function isueo_booklet_paragraphs_type_insert(ParagraphsTypeInterface $paragraphs_type) {
+  if (in_array($paragraphs_type->id(), isueo_booklet_optional_paragraph_types(), TRUE) && !\Drupal::isConfigSyncing()) {
+    isueo_booklet_allow_optional_paragraph_types([$paragraphs_type->id()]);
+  }
+}
+
+/**
+ * Applies the booklet page sitemap settings if Simple XML Sitemap is enabled.
+ *
+ * These are simple config owned by simple_sitemap, which config/optional
+ * can't ship, so they are set here: booklet pages are included in the sitemap
+ * and not submitted to IndexNow.
+ *
+ * @param string[]|null $modules
+ *   Only apply settings for these modules (NULL for all).
+ */
+function isueo_booklet_apply_sitemap_settings(?array $modules = NULL) {
+  $settings = [
+    'simple_sitemap' => [
+      'simple_sitemap.bundle_settings.default.node.isueo_booklet' => [
+        'index' => TRUE,
+        'priority' => '0.5',
+        'changefreq' => '',
+        'include_images' => FALSE,
+      ],
+    ],
+    'simple_sitemap_engines' => [
+      'simple_sitemap_engines.bundle_settings.node.isueo_booklet' => [
+        'index_now' => FALSE,
+      ],
+    ],
+  ];
+  $module_handler = \Drupal::moduleHandler();
+  $config_factory = \Drupal::configFactory();
+  foreach ($settings as $module => $configs) {
+    if (($modules !== NULL && !in_array($module, $modules, TRUE)) || !$module_handler->moduleExists($module)) {
+      continue;
+    }
+    foreach ($configs as $name => $data) {
+      $config = $config_factory->getEditable($name);
+      // Don't overwrite a site's own choice.
+      if ($config->isNew()) {
+        $config->setData($data)->save();
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_modules_installed().
+ */
+function isueo_booklet_modules_installed($modules, $is_syncing) {
+  if (!$is_syncing) {
+    isueo_booklet_apply_sitemap_settings($modules);
+  }
+}

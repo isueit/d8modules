@@ -1,0 +1,18 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_booklet_subtitle
+    - node.type.isueo_booklet
+id: node.isueo_booklet.field_booklet_subtitle
+field_name: field_booklet_subtitle
+entity_type: node
+bundle: isueo_booklet
+label: Subtitle
+description: 'Optional line under the title on the cover.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

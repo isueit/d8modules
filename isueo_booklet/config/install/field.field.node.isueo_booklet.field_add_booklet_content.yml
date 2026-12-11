@@ -1,0 +1,71 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_add_booklet_content
+    - node.type.isueo_booklet
+    - paragraphs.paragraphs_type.create_content
+    - paragraphs.paragraphs_type.embed_content
+    - paragraphs.paragraphs_type.existing_content
+    - paragraphs.paragraphs_type.section_heading
+    - paragraphs.paragraphs_type.staff_information
+  module:
+    - entity_reference_revisions
+id: node.isueo_booklet.field_add_booklet_content
+field_name: field_add_booklet_content
+entity_type: node
+bundle: isueo_booklet
+label: 'Add Content'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      create_content: create_content
+      embed_content: embed_content
+      existing_content: existing_content
+      section_heading: section_heading
+      staff_information: staff_information
+    negate: 0
+    target_bundles_drag_drop:
+      card_blocks:
+        weight: 13
+        enabled: false
+      content_card:
+        weight: 14
+        enabled: false
+      create_content:
+        weight: 15
+        enabled: true
+      embed_content:
+        weight: 16
+        enabled: true
+      existing_content:
+        weight: 17
+        enabled: true
+      feature_with_large_image_block:
+        weight: 20
+        enabled: false
+      featured_content:
+        weight: 18
+        enabled: false
+      featured_image:
+        weight: 19
+        enabled: false
+      image_card:
+        weight: 21
+        enabled: false
+      save_the_date:
+        weight: 22
+        enabled: false
+      section_heading:
+        weight: 23
+        enabled: true
+      staff_information:
+        weight: 24
+        enabled: true
+field_type: entity_reference_revisions

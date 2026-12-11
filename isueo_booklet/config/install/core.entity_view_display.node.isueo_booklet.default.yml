@@ -1,0 +1,125 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.node.isueo_booklet.field_add_booklet_content
+    - field.field.node.isueo_booklet.field_booklet_cover_image
+    - field.field.node.isueo_booklet.field_booklet_cover_logos
+    - field.field.node.isueo_booklet.field_booklet_cover_mosaic
+    - field.field.node.isueo_booklet.field_booklet_cover_style
+    - field.field.node.isueo_booklet.field_booklet_parent
+    - field.field.node.isueo_booklet.field_booklet_root
+    - field.field.node.isueo_booklet.field_booklet_subtitle
+    - field.field.node.isueo_booklet.field_booklet_toc
+    - field.field.node.isueo_booklet.field_booklet_toc_depth
+    - field.field.node.isueo_booklet.field_booklet_weight
+    - node.type.isueo_booklet
+  module:
+    - entity_reference_revisions
+    - options
+    - user
+id: node.isueo_booklet.default
+targetEntityType: node
+bundle: isueo_booklet
+mode: default
+content:
+  field_add_booklet_content:
+    type: entity_reference_revisions_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+    weight: 112
+    region: content
+  field_booklet_cover_image:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 106
+    region: content
+  field_booklet_cover_logos:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 111
+    region: content
+  field_booklet_cover_mosaic:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 107
+    region: content
+  field_booklet_cover_style:
+    type: list_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 105
+    region: content
+  field_booklet_parent:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 102
+    region: content
+  field_booklet_root:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  field_booklet_subtitle:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+      link_rel: canonical
+    third_party_settings: {  }
+    weight: 104
+    region: content
+  field_booklet_toc:
+    type: boolean
+    label: above
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+    weight: 109
+    region: content
+  field_booklet_toc_depth:
+    type: list_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 110
+    region: content
+  field_booklet_weight:
+    type: number_integer
+    label: above
+    settings:
+      thousand_separator: ''
+      prefix_suffix: true
+    third_party_settings: {  }
+    weight: 103
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden: {  }

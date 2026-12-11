@@ -1,0 +1,22 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_booklet_toc
+    - node.type.isueo_booklet
+id: node.isueo_booklet.field_booklet_toc
+field_name: field_booklet_toc
+entity_type: node
+bundle: isueo_booklet
+label: 'Table of Contents'
+description: 'Automatically generate a table of contents for the printed output.'
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

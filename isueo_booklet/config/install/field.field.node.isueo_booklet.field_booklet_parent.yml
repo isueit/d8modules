@@ -1,0 +1,27 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_booklet_parent
+    - node.type.isueo_booklet
+id: node.isueo_booklet.field_booklet_parent
+field_name: field_booklet_parent
+entity_type: node
+bundle: isueo_booklet
+label: 'Parent page'
+description: 'The page this one sits under. Choose the cover for a main section. Choose another page to make this a subpage.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:node'
+  handler_settings:
+    target_bundles:
+      isueo_booklet: isueo_booklet
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

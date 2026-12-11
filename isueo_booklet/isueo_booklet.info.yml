@@ -1,0 +1,23 @@
+name: 'ISUEO Booklet'
+type: module
+core_version_requirement: ^10 || ^11
+description: 'Multi-page booklets (reports, fair books) published as accessible web pages, with a print view.'
+version: '8.x-1.0-dev'
+package: 'ISUEO'
+dependencies:
+  - drupal:node
+  - drupal:user
+  - drupal:path
+  - drupal:menu_ui
+  - drupal:options
+  - drupal:media
+  - drupal:media_library
+  - drupal:field_group
+  - drupal:paragraphs
+  - drupal:paragraphs_ee
+  - drupal:paragraphs_features
+  - drupal:field_formatter_class
+  - drupal:entity_reference_revisions
+  - drupal:scheduler
+  - drupal:isueo_paragraphs
+  - drupal:isueo_helpers

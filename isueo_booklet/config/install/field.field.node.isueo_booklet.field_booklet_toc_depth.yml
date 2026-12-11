@@ -1,0 +1,20 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_booklet_toc_depth
+    - node.type.isueo_booklet
+  module:
+    - options
+id: node.isueo_booklet.field_booklet_toc_depth
+field_name: field_booklet_toc_depth
+entity_type: node
+bundle: isueo_booklet
+label: 'Table of contents depth'
+description: 'The table of contents is used as the navigation on the website and in the printed output of the booklet.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_integer

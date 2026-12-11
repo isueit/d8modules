@@ -1,0 +1,20 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_booklet_cover_style
+    - node.type.isueo_booklet
+  module:
+    - options
+id: node.isueo_booklet.field_booklet_cover_style
+field_name: field_booklet_cover_style
+entity_type: node
+bundle: isueo_booklet
+label: 'Cover Style'
+description: 'Select how you would like the cover page to look.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string
