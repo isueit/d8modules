@@ -182,8 +182,17 @@ function isueo_booklet_page_add_context() {
  */
 function isueo_booklet_node_prepare_form(NodeInterface $node, $operation, FormStateInterface $form_state) {
   if ($node->isNew() && $node->bundle() === 'isueo_booklet_page' && ($context = isueo_booklet_page_add_context())) {
-    $node->set('field_booklet_root', $context[0]);
-    $node->set('field_booklet_parent', $context[1]);
+    [$cover, $parent] = $context;
+    $node->set('field_booklet_root', $cover);
+    $node->set('field_booklet_parent', $parent);
+    // New pages go last among their siblings.
+    $last = 0;
+    foreach (isueo_booklet_outline($cover) as $item) {
+      if ($item['parent'] == $parent->id()) {
+        $last = max($last, (int) $item['page']->get('field_booklet_weight')->value + 1);
+      }
+    }
+    $node->set('field_booklet_weight', $last);
   }
 }
 
@@ -192,6 +201,10 @@ function isueo_booklet_node_prepare_form(NodeInterface $node, $operation, FormSt
  */
 function isueo_booklet_form_node_form_alter(&$form, FormStateInterface $form_state) {
   $node = $form_state->getFormObject()->getEntity();
+  if ($node->bundle() === 'isueo_booklet') {
+    isueo_booklet_outline_form($form, $node);
+    return;
+  }
   if ($node->bundle() !== 'isueo_booklet_page' || !isset($form['field_booklet_parent']['widget']['#options'])) {
     return;
   }
@@ -208,14 +221,15 @@ function isueo_booklet_form_node_form_alter(&$form, FormStateInterface $form_sta
 }
 
 /**
- * Returns a booklet's pages as indented select options, in outline order.
+ * Returns a booklet's pages in outline order.
  *
- * @param \Drupal\node\NodeInterface $cover
- *   The booklet cover.
- * @param int|string|null $exclude
- *   A page to leave out, with its subpages.
+ * Pages whose parent is missing are listed under the cover.
+ *
+ * @return array[]
+ *   Items keyed by page ID, each with 'page', 'parent' (ID) and 'depth' (1 for
+ *   top-level pages).
  */
-function isueo_booklet_outline_options(NodeInterface $cover, $exclude = NULL) {
+function isueo_booklet_outline(NodeInterface $cover) {
   $storage = \Drupal::entityTypeManager()->getStorage('node');
   $ids = $storage->getQuery()
     ->accessCheck(FALSE)
@@ -224,22 +238,197 @@ function isueo_booklet_outline_options(NodeInterface $cover, $exclude = NULL) {
     ->sort('field_booklet_weight')
     ->sort('title')
     ->execute();
+  $pages = $storage->loadMultiple($ids);
   $children = [];
-  foreach ($storage->loadMultiple($ids) as $page) {
-    $children[$page->get('field_booklet_parent')->target_id][] = $page;
+  foreach ($pages as $page) {
+    $parent_id = $page->get('field_booklet_parent')->target_id;
+    $children[isset($pages[$parent_id]) ? $parent_id : $cover->id()][] = $page;
   }
-  $options = [];
-  $walk = function ($parent_id, $depth) use (&$walk, &$options, $children, $exclude) {
+  $outline = [];
+  $walk = function ($parent_id, $depth) use (&$walk, &$outline, $children) {
     foreach ($children[$parent_id] ?? [] as $page) {
-      if ($page->id() == $exclude) {
-        continue;
+      // Guards against parent loops.
+      if (!isset($outline[$page->id()])) {
+        $outline[$page->id()] = ['page' => $page, 'parent' => $parent_id, 'depth' => $depth];
+        $walk($page->id(), $depth + 1);
       }
-      $options[$page->id()] = str_repeat('-- ', $depth) . $page->label();
-      $walk($page->id(), $depth + 1);
     }
   };
   $walk($cover->id(), 1);
+  return $outline;
+}
+
+/**
+ * Returns a booklet's pages as indented select options, in outline order.
+ *
+ * @param \Drupal\node\NodeInterface $cover
+ *   The booklet cover.
+ * @param int|string|null $exclude
+ *   A page to leave out, with its subpages.
+ */
+function isueo_booklet_outline_options(NodeInterface $cover, $exclude = NULL) {
+  $options = [];
+  $skip_below = NULL;
+  foreach (isueo_booklet_outline($cover) as $id => $item) {
+    if ($skip_below !== NULL && $item['depth'] > $skip_below) {
+      continue;
+    }
+    $skip_below = NULL;
+    if ($id == $exclude) {
+      $skip_below = $item['depth'];
+      continue;
+    }
+    $options[$id] = str_repeat('-- ', $item['depth']) . $item['page']->label();
+  }
   return $options;
+}
+
+/**
+ * Adds the drag-and-drop page outline to the cover form.
+ */
+function isueo_booklet_outline_form(array &$form, NodeInterface $cover) {
+  $form['booklet_outline'] = [
+    '#type' => 'details',
+    '#title' => t('Booklet outline'),
+    '#open' => TRUE,
+    '#tree' => TRUE,
+    '#weight' => 20,
+  ];
+  if ($cover->isNew()) {
+    $form['booklet_outline']['note'] = ['#markup' => '<p>' . t('Save the booklet, then add its pages here.') . '</p>'];
+    return;
+  }
+
+  $can_add = \Drupal::entityTypeManager()->getAccessControlHandler('node')->createAccess('isueo_booklet_page') && $cover->access('update');
+  $add_url = fn($parent_id) => Url::fromRoute('entity.node.add_form', ['node_type' => 'isueo_booklet_page'], [
+    'query' => ['booklet' => $cover->id(), 'parent' => $parent_id],
+  ]);
+  if ($can_add) {
+    $form['booklet_outline']['add'] = [
+      '#type' => 'link',
+      '#title' => t('Add page'),
+      '#url' => $add_url($cover->id()),
+      '#attributes' => ['class' => ['button', 'button--small', 'button--action']],
+    ];
+  }
+
+  $outline = isueo_booklet_outline($cover);
+  $form['booklet_outline']['pages'] = [
+    '#type' => 'table',
+    '#header' => [t('Page'), t('Status'), t('Weight'), t('Parent'), t('Operations')],
+    '#empty' => t('No pages yet.'),
+    '#tabledrag' => [
+      [
+        'action' => 'match',
+        'relationship' => 'parent',
+        'group' => 'booklet-outline-parent',
+        'subgroup' => 'booklet-outline-parent',
+        'source' => 'booklet-outline-id',
+        'hidden' => TRUE,
+      ],
+      [
+        'action' => 'order',
+        'relationship' => 'sibling',
+        'group' => 'booklet-outline-weight',
+      ],
+    ],
+  ];
+  $delta = max(50, count($outline));
+  $renderer = \Drupal::service('renderer');
+  foreach ($outline as $id => $item) {
+    $page = $item['page'];
+    $indent = ['#theme' => 'indentation', '#size' => $item['depth'] - 1];
+    $links = [];
+    if ($page->access('update')) {
+      $links['edit'] = ['title' => t('Edit'), 'url' => $page->toUrl('edit-form')];
+    }
+    if ($can_add) {
+      $links['add_subpage'] = ['title' => t('Add subpage'), 'url' => $add_url($id)];
+    }
+    $form['booklet_outline']['pages'][$id] = [
+      '#attributes' => ['class' => ['draggable']],
+      'title' => [
+        '#prefix' => $item['depth'] > 1 ? $renderer->render($indent) : '',
+        '#type' => 'link',
+        '#title' => $page->label(),
+        '#url' => $page->toUrl(),
+      ],
+      'status' => ['#markup' => $page->isPublished() ? t('Published') : t('Unpublished')],
+      'weight' => [
+        '#type' => 'weight',
+        '#title' => t('Weight for @title', ['@title' => $page->label()]),
+        '#title_display' => 'invisible',
+        '#delta' => $delta,
+        '#default_value' => (int) $page->get('field_booklet_weight')->value,
+        '#attributes' => ['class' => ['booklet-outline-weight']],
+      ],
+      'position' => [
+        'id' => [
+          '#type' => 'hidden',
+          '#value' => $id,
+          '#attributes' => ['class' => ['booklet-outline-id']],
+        ],
+        'parent' => [
+          '#type' => 'hidden',
+          '#default_value' => $item['parent'],
+          '#attributes' => ['class' => ['booklet-outline-parent']],
+        ],
+      ],
+      'operations' => ['#type' => 'operations', '#links' => $links],
+    ];
+  }
+  if ($outline) {
+    $form['#validate'][] = 'isueo_booklet_outline_validate';
+    $form['actions']['submit']['#submit'][] = 'isueo_booklet_outline_submit';
+  }
+}
+
+/**
+ * Form validation: outline parents are in this booklet and form no loops.
+ */
+function isueo_booklet_outline_validate(array &$form, FormStateInterface $form_state) {
+  $cover_id = $form_state->getFormObject()->getEntity()->id();
+  $parents = [];
+  foreach ($form_state->getValue(['booklet_outline', 'pages']) ?: [] as $id => $row) {
+    $parents[$id] = $row['position']['parent'];
+  }
+  foreach ($parents as $id => $parent_id) {
+    $seen = [];
+    while ($parent_id != $cover_id) {
+      if (!isset($parents[$parent_id]) || isset($seen[$parent_id])) {
+        $form_state->setErrorByName('booklet_outline', t('The booklet outline changed while you were editing. Reload the page and try again.'));
+        return;
+      }
+      $seen[$parent_id] = TRUE;
+      $parent_id = $parents[$parent_id];
+    }
+  }
+}
+
+/**
+ * Form submission: saves pages whose place in the outline changed.
+ */
+function isueo_booklet_outline_submit(array &$form, FormStateInterface $form_state) {
+  $storage = \Drupal::entityTypeManager()->getStorage('node');
+  $rows = $form_state->getValue(['booklet_outline', 'pages']) ?: [];
+  $skipped = 0;
+  foreach ($storage->loadMultiple(array_keys($rows)) as $id => $page) {
+    $parent_id = $rows[$id]['position']['parent'];
+    $weight = (int) $rows[$id]['weight'];
+    if ($page->get('field_booklet_parent')->target_id == $parent_id && (int) $page->get('field_booklet_weight')->value === $weight) {
+      continue;
+    }
+    if (!$page->access('update')) {
+      $skipped++;
+      continue;
+    }
+    $page->set('field_booklet_parent', $parent_id);
+    $page->set('field_booklet_weight', $weight);
+    $page->save();
+  }
+  if ($skipped) {
+    \Drupal::messenger()->addWarning(\Drupal::translation()->formatPlural($skipped, "1 page wasn't moved because you can't edit it.", "@count pages weren't moved because you can't edit them."));
+  }
 }
 
 /**
