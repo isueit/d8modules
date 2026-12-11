@@ -1,0 +1,6 @@
+services:
+  isueo_paragraphs.uninstall_validator:
+    class: Drupal\isueo_paragraphs\ParagraphsInUseUninstallValidator
+    arguments: ['@entity_type.manager', '@database', '@string_translation']
+    tags:
+      - { name: module_install.uninstall_validator }

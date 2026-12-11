@@ -6,8 +6,8 @@ dependencies:
   module:
     - paragraphs_ee
   enforced:
-    config:
-      - node.type.newsletter
+    module:
+      - isueo_paragraphs
 third_party_settings:
   paragraphs_ee:
     paragraphs_categories:

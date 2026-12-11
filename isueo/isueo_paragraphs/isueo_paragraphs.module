@@ -1,0 +1,141 @@
+<?php
+
+/**
+ * @file
+ * Shared paragraph types for ISUEO content types (newsletter, booklet).
+ *
+ * Only behavior that is the same everywhere belongs here. Anything that
+ * depends on the host content type (for example the newsletter hero image or
+ * 4-H clover on section headings) stays in that content type's module.
+ */
+
+/**
+ * Implements hook_theme().
+ */
+function isueo_paragraphs_theme($existing, $type, $theme, $path) {
+  return [
+    'paragraph__create_content' => [
+      'template' => 'paragraph--create-content',
+      'base hook' => 'paragraph',
+    ],
+    'field__paragraph__field_section_heading' => [
+      'template' => 'field--paragraph--field-section-heading',
+      'base hook' => 'field',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_preprocess_paragraph().
+ */
+function isueo_paragraphs_preprocess_paragraph(&$variables) {
+  $paragraph = $variables['paragraph'];
+
+  // Give each section heading a stable anchor id so it can be linked to
+  // ("In this issue", "On this page").
+  if ($paragraph->bundle() == 'section_heading') {
+    $heading_id = isueo_paragraphs_section_heading_id($paragraph);
+    $variables['heading_id'] = $heading_id;
+    $variables['attributes']['id'] = $heading_id;
+  }
+}
+
+/**
+ * Returns the anchor id for a section heading paragraph.
+ *
+ * Format: "{slug of heading text}-{paragraph id}". Existing links depend on
+ * this format, so don't change it.
+ */
+function isueo_paragraphs_section_heading_id($paragraph) {
+  $heading_text = (string) $paragraph->get('field_section_heading')->value;
+  return isueo_paragraphs_slug($heading_text) . '-' . $paragraph->id();
+}
+
+/**
+ * Creates a URL-friendly slug from text.
+ */
+function isueo_paragraphs_slug($text) {
+  $slug = strtolower(trim((string) $text));
+  $slug = preg_replace('/[^a-z0-9\s-]/', '', $slug);
+  $slug = preg_replace('/[\s_]+/', '-', $slug);
+  return preg_replace('/-+/', '-', $slug);
+}
+
+/**
+ * Returns the machine names of the paragraph types this module provides.
+ */
+function isueo_paragraphs_types() {
+  return ['create_content', 'section_heading', 'staff_information', 'embed_content'];
+}
+
+/**
+ * Deletes paragraphs whose parent entity no longer exists.
+ *
+ * Entity Reference Revisions only queues a deleted host's current paragraphs
+ * for cron, and never those from older revisions. Modules that delete their
+ * host content on uninstall call this so no paragraphs are left behind, and so
+ * none are left pointing at a paragraph type that is about to be deleted.
+ *
+ * @param array $conditions
+ *   Paragraph base field values to match, e.g. ['type' => [...]] or
+ *   ['parent_type' => 'node', 'parent_field_name' => [...]].
+ *
+ * @return int
+ *   The number of paragraphs deleted.
+ */
+function isueo_paragraphs_delete_orphans(array $conditions) {
+  $storage = \Drupal::entityTypeManager()->getStorage('paragraph');
+  $query = $storage->getQuery()->accessCheck(FALSE);
+  foreach ($conditions as $field => $value) {
+    $query->condition($field, (array) $value, 'IN');
+  }
+  $deleted = 0;
+  foreach (array_chunk($query->execute(), 50) as $chunk) {
+    $orphans = [];
+    foreach ($storage->loadMultiple($chunk) as $paragraph) {
+      try {
+        $parent = $paragraph->getParentEntity();
+      }
+      catch (\Exception $e) {
+        // Parent entity type no longer exists.
+        $parent = NULL;
+      }
+      if (!$parent) {
+        $orphans[] = $paragraph;
+      }
+    }
+    if ($orphans) {
+      $storage->delete($orphans);
+      $deleted += count($orphans);
+    }
+    $storage->resetCache($chunk);
+  }
+  return $deleted;
+}
+
+/**
+ * Deletes the icon files of paragraph types that are about to be deleted.
+ *
+ * Paragraphs records file usage for a type's icon but doesn't remove it when
+ * the type is deleted, so the file would stay forever. Call this before
+ * deleting the types.
+ */
+function isueo_paragraphs_delete_type_icons(array $type_ids) {
+  $entity_type_manager = \Drupal::entityTypeManager();
+  if (!$entity_type_manager->hasDefinition('file')) {
+    return;
+  }
+  $file_usage = \Drupal::service('file.usage');
+  $entity_repository = \Drupal::service('entity.repository');
+  foreach ($entity_type_manager->getStorage('paragraphs_type')->loadMultiple($type_ids) as $type) {
+    $uuid = $type->get('icon_uuid');
+    $file = $uuid ? $entity_repository->loadEntityByUuid('file', $uuid) : NULL;
+    if (!$file) {
+      continue;
+    }
+    $file_usage->delete($file, 'paragraphs', 'paragraphs_type', $type->id(), 0);
+    if (!$file_usage->listUsage($file)) {
+      $file->delete();
+    }
+  }
+}

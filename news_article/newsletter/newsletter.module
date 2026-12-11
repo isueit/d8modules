@@ -45,13 +45,10 @@ function newsletter_theme($existing, $type, $theme, $path)
       'template' => 'paragraph--featured-content',
       'base hook' => 'paragraph',
     ],
-    'paragraph__create_content' => [
-      'template' => 'paragraph--create-content',
-      'base hook' => 'paragraph',
-    ],
-
-    'field__paragraph__field_section_heading' => [
-      'template' => 'field--paragraph--field-section-heading',
+    // Newsletter styling for the shared Section Heading paragraph
+    // (isueo_paragraphs). Chosen by newsletter_theme_suggestions_field_alter().
+    'field__paragraph__field_section_heading__newsletter' => [
+      'template' => 'field--paragraph--field-section-heading--newsletter',
       'base hook' => 'field',
     ],
 
@@ -149,6 +146,25 @@ function newsletter_theme_suggestions_layout_alter(array &$suggestions, array $v
 }
 
 /**
+ * Implements hook_theme_suggestions_HOOK_alter() for the "field" theme hook.
+ *
+ * Section Heading paragraphs are shared (isueo_paragraphs). On a newsletter,
+ * use the newsletter version of the heading (hero background, 4-H clover,
+ * "In this section" summary) instead of the plain shared one.
+ */
+function newsletter_theme_suggestions_field_alter(array &$suggestions, array $variables) {
+  $element = $variables['element'];
+  if (($element['#field_name'] ?? NULL) !== 'field_section_heading' || ($element['#entity_type'] ?? NULL) !== 'paragraph') {
+    return;
+  }
+  $paragraph = $element['#object'] ?? NULL;
+  $parent = $paragraph ? $paragraph->getParentEntity() : NULL;
+  if ($parent instanceof NodeInterface && $parent->bundle() == 'newsletter') {
+    $suggestions[] = 'field__paragraph__field_section_heading__newsletter';
+  }
+}
+
+/**
  * Implements hook_form_alter().
  */
 function newsletter_form_alter(&$form, FormStateInterface $form_state, $form_id)
@@ -229,16 +245,8 @@ function newsletter_field_widget_single_element_form_alter(array &$element, Form
 function newsletter_preprocess_paragraph(&$variables) {
   $paragraph = $variables['paragraph'];
   
-  // For section heading paragraphs, add the ID
-  if ($paragraph->bundle() == 'section_heading') {
-    $heading_text = $paragraph->field_section_heading->value;
-    $heading_slug = _newsletter_create_slug($heading_text);
-    $heading_id = $heading_slug . '-' . $paragraph->id();
-    
-    $variables['heading_id'] = $heading_id;
-    $variables['attributes']['id'] = $heading_id;
-  }
-  
+  // Section heading anchor ids are added by isueo_paragraphs.
+
   // Pass section_headings to featured content paragraph
   if ($paragraph->bundle() == 'featured_content') {
     // Get parent node to access section_headings
@@ -285,6 +293,11 @@ function newsletter_preprocess_paragraph(&$variables) {
 
 /**
  * Helper function to create URL-friendly slug.
+ *
+ * Must match isueo_paragraphs_slug(): the "In this issue" links built from
+ * this point at the section heading ids that isueo_paragraphs adds. Kept
+ * separate so newsletter pages don't fatal if code is deployed before
+ * newsletter_update_10001() has installed isueo_paragraphs.
  */
 function _newsletter_create_slug($text) {
   $slug = strtolower(trim($text));

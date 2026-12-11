@@ -1,0 +1,14 @@
+name: 'ISUEO Paragraphs'
+type: module
+core_version_requirement: ^10 || ^11
+description: 'Shared content and block paragraph types used by the Newsletter and Booklet modules.'
+version: '8.x-1.0-dev'
+package: 'ISUEO'
+dependencies:
+  - drupal:node
+  - drupal:text
+  - drupal:views
+  - drupal:paragraphs
+  - drupal:paragraphs_ee
+  - drupal:field_formatter_class
+  - drupal:embed_block

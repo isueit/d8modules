@@ -59,22 +59,70 @@ function newsletter_modules_installed($modules)
  *
  * @ingroup layout_content_type
  */
-function newsletter_uninstall()
+function newsletter_uninstall($is_syncing = FALSE)
 {
   // Allow locked_content_type to be deleted.
   $locked = Drupal::state()->get('node.type.locked');
   unset($locked['newsletter']);
   Drupal::state()->set('node.type.locked', $locked);
 
-  $storage_handler = \Drupal::entityTypeManager()
-    ->getStorage('node');
-  $nodes = $storage_handler->loadByProperties(['type' => 'newsletter']);
-  $storage_handler->delete($nodes);
-  // Delete content type.
-  $content_type = \Drupal::entityTypeManager()
+  $entity_type_manager = \Drupal::entityTypeManager();
+
+  // Delete newsletters in small batches so large sites don't run out of memory.
+  $node_storage = $entity_type_manager->getStorage('node');
+  $nids = $node_storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('type', 'newsletter')
+    ->execute();
+  foreach (array_chunk($nids, 50) as $chunk) {
+    $node_storage->delete($node_storage->loadMultiple($chunk));
+    $node_storage->resetCache($chunk);
+  }
+
+  // Delete the paragraphs from those newsletters now, including ones only in
+  // older revisions. Otherwise they are left behind, some pointing at paragraph
+  // types that are deleted with the content type below. Paragraphs whose host
+  // still exists (another content type using field_newsletter_content) are kept.
+  isueo_paragraphs_delete_orphans([
+    'parent_type' => 'node',
+    'parent_field_name' => [
+      'field_newsletter_content',
+      'field_newsletter_hero',
+      'field_newsletter_featured',
+      'field_newsletter_save_the_date',
+    ],
+  ]);
+
+  // Icon files of the newsletter-only paragraph types deleted below.
+  isueo_paragraphs_delete_type_icons(['existing_content', 'featured_content', 'featured_image', 'save_the_date']);
+
+  // Delete content type. This also deletes its fields, the newsletter-only
+  // paragraph types and their fields. The shared paragraph types belong to
+  // isueo_paragraphs and are kept.
+  $content_type = $entity_type_manager
     ->getStorage('node_type')
     ->load('newsletter');
-  $content_type->delete();
+  if ($content_type) {
+    $content_type->delete();
+  }
+
+  // Config this module ships that doesn't depend on the module or content type,
+  // so Drupal would otherwise leave it behind. A config import removes it itself.
+  if (!$is_syncing) {
+    $leftover = [
+      'entity_view_mode' => ['media.newsletter_article_650x200'],
+      'image_style' => ['newsletter_article'],
+      'pathauto_pattern' => ['newsletter'],
+    ];
+    foreach ($leftover as $entity_type_id => $ids) {
+      if ($entity_type_manager->hasDefinition($entity_type_id)) {
+        $storage = $entity_type_manager->getStorage($entity_type_id);
+        if ($entities = $storage->loadMultiple($ids)) {
+          $storage->delete($entities);
+        }
+      }
+    }
+  }
 
   newsletter_handle_permissions(false);
 }
@@ -98,4 +146,48 @@ function newsletter_handle_permissions(bool $grant_permissions)
   ];
 
   Wrappers::changeRolePermissions('content_editor', $permissions, $grant_permissions);
+}
+
+/**
+ * Move shared paragraph types to the new isueo_paragraphs module.
+ *
+ * Create Content, Section Heading, Staff Information and Embed Content (plus
+ * their fields, displays, the Content/Headers/Staff paragraph categories and
+ * the entity_references view) now ship with isueo_paragraphs so other content
+ * types can use them without depending on newsletter.
+ *
+ * Existing config and paragraph content are not re-created or changed. This
+ * only installs the module (its config is in config/optional, so items that
+ * already exist are skipped) and changes which module the config belongs to.
+ */
+function newsletter_update_10001() {
+  if (!\Drupal::moduleHandler()->moduleExists('isueo_paragraphs')) {
+    \Drupal::service('module_installer')->install(['isueo_paragraphs']);
+  }
+
+  $config_factory = \Drupal::configFactory();
+  $moved = [
+    'paragraphs.paragraphs_type.create_content',
+    'paragraphs.paragraphs_type.section_heading',
+    'paragraphs.paragraphs_type.staff_information',
+    'paragraphs.paragraphs_type.embed_content',
+    'paragraphs_ee.paragraphs_category.content',
+    'paragraphs_ee.paragraphs_category.headers',
+    'paragraphs_ee.paragraphs_category.staff',
+    'views.view.entity_references',
+  ];
+  $updated = [];
+  foreach ($moved as $name) {
+    $config = $config_factory->getEditable($name);
+    if ($config->isNew()) {
+      continue;
+    }
+    $dependencies = $config->get('dependencies') ?: [];
+    // Was owned by the newsletter module or the newsletter content type.
+    $dependencies['enforced'] = ['module' => ['isueo_paragraphs']];
+    $config->set('dependencies', $dependencies)->save(TRUE);
+    $updated[] = $name;
+  }
+
+  return t('Installed isueo_paragraphs and moved @count config items to it. Export configuration (drush cex) and commit it before the next config import.', ['@count' => count($updated)]);
 }

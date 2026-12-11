@@ -1,0 +1,18 @@
+{#
+/**
+ * @file
+ * Default output for the Section Heading paragraph's heading field.
+ *
+ * Content types can supply their own variant through a theme suggestion
+ * (the newsletter module uses field--paragraph--field-section-heading--newsletter).
+ *
+ * @see template_preprocess_field()
+ */
+#}
+<div{{ attributes.addClass('section-heading-wrapper') }}>
+  {% for item in items %}
+    <h2{{ item.attributes.addClass('section-title', 'section-heading') }}>
+      {{ item.content }}
+    </h2>
+  {% endfor %}
+</div>

@@ -4,26 +4,26 @@ Creates a content type for an online Newsletter -- helping to reduce the need fo
 
 ## Requirements
 
-This module requires the following modules:
+This module requires the following modules (see `newsletter.info.yml`):
+
+Contrib:
 
 - [Paragraphs](https://www.drupal.org/project/paragraphs)
 - [Paragraphs Editor Enhancements](https://www.drupal.org/project/paragraphs_ee)
 - [Paragraphs Features](https://www.drupal.org/project/paragraphs_features)
-- [ISUEO News Embed Field](https://github.com/isueit/d8modules/tree/master/news_article/news_embed_field)
-- [ISUEO News Article](https://github.com/isueit/d8modules/tree/master/news_article/isueo_news_article)
+- [Display Suite](https://www.drupal.org/project/ds)
+- [Layout Builder Restrictions](https://www.drupal.org/project/layout_builder_restrictions)
+- [Allowed Formats](https://www.drupal.org/project/allowed_formats)
+- [Quick Node Clone](https://www.drupal.org/project/quick_node_clone)
+- [Select (or other)](https://www.drupal.org/project/select_or_other)
 
-This module requires the following modules for Drupal 11+:
+ISUEO:
 
-- [Book](https://www.drupal.org/project/book)
+- [ISUEO Paragraphs](https://github.com/isueit/d8modules/tree/master/isueo/isueo_paragraphs) (shared Create Content, Section Heading, Staff Information and Embed Content paragraph types)
+- [Layout Builder Base](https://github.com/isueit/d8modules/tree/master/layout_builder_base) (with Layout Builder Base Library)
+- [ISUEO News Article](https://github.com/isueit/d8modules/tree/master/news_article/isueo_news_article) (installed automatically with this module)
 
-Additional contrib modules could include:
-
-- [Book Tree Menu](https://www.drupal.org/project/book_tree_menu)
-- [Custom Book Block](https://www.drupal.org/project/custom_book_block)
-
-## Recommended modules
-
-Layout Builder is recommended with this module to allow for grid layouts.
+Core: Node, Path, Text, Layout Builder, Block, Custom Block, Image, Taxonomy.
 
 ## Installation
 

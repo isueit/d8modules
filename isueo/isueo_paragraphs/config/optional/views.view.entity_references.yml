@@ -6,7 +6,7 @@ dependencies:
     - user
   enforced:
     module:
-      - newsletter
+      - isueo_paragraphs
 id: entity_references
 label: 'Entity References'
 module: views

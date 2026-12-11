@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * @file
+ * Install and uninstall functions for isueo_paragraphs.
+ */
+
+use Drupal\field\Entity\FieldStorageConfig;
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Runs before Drupal removes this module's config (the paragraph types,
+ * their fields and displays). ParagraphsInUseUninstallValidator has already
+ * confirmed no existing content uses these types.
+ */
+function isueo_paragraphs_uninstall($is_syncing) {
+  $types = isueo_paragraphs_types();
+
+  isueo_paragraphs_delete_type_icons($types);
+
+  // Paragraphs left from hosts that were already deleted.
+  isueo_paragraphs_delete_orphans(['type' => $types]);
+
+  // Drupal doesn't delete a field storage when its last field is removed as
+  // part of a module uninstall, so delete ours here. A config import removes
+  // them itself.
+  if (!$is_syncing) {
+    foreach (['field_create_content_body', 'field_create_content_title', 'field_section_heading', 'field_staff_selector', 'field_embed_block'] as $field_name) {
+      if ($storage = FieldStorageConfig::loadByName('paragraph', $field_name)) {
+        $storage->delete();
+      }
+    }
+  }
+}
