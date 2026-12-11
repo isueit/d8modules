@@ -434,7 +434,8 @@ function isueo_booklet_outline_submit(array &$form, FormStateInterface $form_sta
 /**
  * Implements hook_menu_local_tasks_alter().
  *
- * Adds "Add page" to covers and pages, and "Add subpage" to pages.
+ * Adds "Booklet outline" and "Add page" to covers and pages, and "Add subpage"
+ * to pages.
  */
 function isueo_booklet_menu_local_tasks_alter(&$data, $route_name, RefinableCacheableDependencyInterface &$cacheability) {
   $node = \Drupal::routeMatch()->getParameter('node');
@@ -449,6 +450,19 @@ function isueo_booklet_menu_local_tasks_alter(&$data, $route_name, RefinableCach
   $access = \Drupal::entityTypeManager()->getAccessControlHandler('node')->createAccess('isueo_booklet_page', NULL, [], TRUE)
     ->andIf($cover->access('update', NULL, TRUE));
   $cacheability->addCacheableDependency($access)->addCacheableDependency($cover);
+
+  // Links to the outline on the cover's edit form, except on that form.
+  if ($node !== $cover || $route_name !== 'entity.node.edit_form') {
+    $data['tabs'][0]['isueo_booklet.outline'] = [
+      '#theme' => 'menu_local_task',
+      '#link' => [
+        'title' => t('Booklet outline'),
+        'url' => $cover->toUrl('edit-form', ['fragment' => 'edit-booklet-outline']),
+      ],
+      '#access' => $cover->access('update', NULL, TRUE),
+      '#weight' => 49,
+    ];
+  }
 
   $tasks = ['isueo_booklet.add_page' => [t('Add page'), $cover, 50]];
   if ($node !== $cover) {

@@ -14,7 +14,9 @@ label: 'Table of contents depth'
 description: 'The table of contents is used as the navigation on the website and in the printed output of the booklet.'
 required: false
 translatable: false
-default_value: {  }
+default_value:
+  -
+    value: 1
 default_value_callback: ''
 settings: {  }
 field_type: list_integer
