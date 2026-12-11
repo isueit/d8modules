@@ -2,6 +2,8 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.node.isueo_booklet.field_booklet_cover_designed
+    - field.field.node.isueo_booklet.field_booklet_cover_fit
     - field.field.node.isueo_booklet.field_booklet_cover_image
     - field.field.node.isueo_booklet.field_booklet_cover_logos
     - field.field.node.isueo_booklet.field_booklet_cover_mosaic
@@ -18,6 +20,15 @@ targetEntityType: node
 bundle: isueo_booklet
 mode: default
 content:
+  field_booklet_cover_designed:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 107
+    region: content
   field_booklet_cover_image:
     type: entity_reference_entity_view
     label: above
@@ -43,7 +54,7 @@ content:
       view_mode: default
       link: false
     third_party_settings: {  }
-    weight: 107
+    weight: 108
     region: content
   field_booklet_cover_style:
     type: list_default
@@ -83,4 +94,5 @@ content:
     third_party_settings: {  }
     weight: 100
     region: content
-hidden: {  }
+hidden:
+  field_booklet_cover_fit: true

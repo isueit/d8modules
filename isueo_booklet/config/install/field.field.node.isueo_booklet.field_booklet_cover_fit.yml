@@ -1,0 +1,22 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_booklet_cover_fit
+    - node.type.isueo_booklet
+  module:
+    - options
+id: node.isueo_booklet.field_booklet_cover_fit
+field_name: field_booklet_cover_fit
+entity_type: node
+bundle: isueo_booklet
+label: 'Image Fit'
+description: 'Show the whole image for maps and illustrations. Fill the cover for photos (edges may be cropped). Banner puts the image across the top with the title below.'
+required: true
+translatable: false
+default_value:
+  -
+    value: fill
+default_value_callback: ''
+settings: {  }
+field_type: list_string

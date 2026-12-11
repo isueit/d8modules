@@ -2,6 +2,8 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.node.isueo_booklet.field_booklet_cover_designed
+    - field.field.node.isueo_booklet.field_booklet_cover_fit
     - field.field.node.isueo_booklet.field_booklet_cover_image
     - field.field.node.isueo_booklet.field_booklet_cover_logos
     - field.field.node.isueo_booklet.field_booklet_cover_mosaic
@@ -21,6 +23,8 @@ third_party_settings:
         - field_booklet_cover_style
         - field_booklet_subtitle
         - field_booklet_cover_image
+        - field_booklet_cover_fit
+        - field_booklet_cover_designed
         - field_booklet_cover_mosaic
         - field_booklet_cover_logos
         - field_booklet_toc
@@ -49,6 +53,19 @@ content:
     region: content
     settings: {  }
     third_party_settings: {  }
+  field_booklet_cover_designed:
+    type: media_library_widget
+    weight: 13
+    region: content
+    settings:
+      media_types: {  }
+    third_party_settings: {  }
+  field_booklet_cover_fit:
+    type: options_buttons
+    weight: 12
+    region: content
+    settings: {  }
+    third_party_settings: {  }
   field_booklet_cover_image:
     type: media_library_widget
     weight: 11
@@ -58,20 +75,20 @@ content:
     third_party_settings: {  }
   field_booklet_cover_logos:
     type: media_library_widget
-    weight: 13
+    weight: 15
     region: content
     settings:
       media_types: {  }
     third_party_settings: {  }
   field_booklet_cover_mosaic:
     type: media_library_widget
-    weight: 12
+    weight: 14
     region: content
     settings:
       media_types: {  }
     third_party_settings: {  }
   field_booklet_cover_style:
-    type: options_select
+    type: options_buttons
     weight: 9
     region: content
     settings: {  }
@@ -86,14 +103,14 @@ content:
     third_party_settings: {  }
   field_booklet_toc:
     type: boolean_checkbox
-    weight: 14
+    weight: 16
     region: content
     settings:
       display_label: true
     third_party_settings: {  }
   field_booklet_toc_depth:
     type: options_select
-    weight: 15
+    weight: 17
     region: content
     settings: {  }
     third_party_settings: {  }

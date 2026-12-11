@@ -17,6 +17,9 @@ settings:
       value: mosaic
       label: 'Photo Mosaic'
     -
+      value: designed
+      label: 'Designed image'
+    -
       value: text
       label: 'Text only'
     -

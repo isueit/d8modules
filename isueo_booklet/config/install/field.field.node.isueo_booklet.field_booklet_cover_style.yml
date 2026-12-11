@@ -12,9 +12,11 @@ entity_type: node
 bundle: isueo_booklet
 label: 'Cover Style'
 description: 'Select how you would like the cover page to look.'
-required: false
+required: true
 translatable: false
-default_value: {  }
+default_value:
+  -
+    value: image
 default_value_callback: ''
 settings: {  }
 field_type: list_string

@@ -5,10 +5,11 @@
  * Booklets: a Booklet Cover and its Booklet Pages.
  */
 
-use Drupal\Core\Access\AccessResult;
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Menu\MenuLinkDefault;
+use Drupal\Core\Render\Markup;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
 use Drupal\node\Entity\NodeType;
@@ -202,6 +203,7 @@ function isueo_booklet_node_prepare_form(NodeInterface $node, $operation, FormSt
 function isueo_booklet_form_node_form_alter(&$form, FormStateInterface $form_state) {
   $node = $form_state->getFormObject()->getEntity();
   if ($node->bundle() === 'isueo_booklet') {
+    isueo_booklet_cover_style_states($form);
     isueo_booklet_outline_form($form, $node);
     return;
   }
@@ -218,6 +220,70 @@ function isueo_booklet_form_node_form_alter(&$form, FormStateInterface $form_sta
   $options = &$form['field_booklet_parent']['widget']['#options'];
   // Replaces the per-bundle groups with this booklet's outline.
   $options = array_intersect_key($options, ['_none' => TRUE]) + [$cover->id() => $cover->label()] + isueo_booklet_outline_options($cover, $node->id());
+}
+
+/**
+ * Returns the cover fields each cover style uses.
+ */
+function isueo_booklet_cover_style_fields() {
+  return [
+    'field_booklet_cover_image' => ['image'],
+    'field_booklet_cover_fit' => ['image'],
+    'field_booklet_cover_designed' => ['designed'],
+    'field_booklet_cover_mosaic' => ['mosaic'],
+    'field_booklet_cover_logos' => ['image', 'mosaic', 'text'],
+  ];
+}
+
+/**
+ * Shows only the fields the chosen cover style uses.
+ */
+function isueo_booklet_cover_style_states(array &$form) {
+  if (!isset($form['field_booklet_cover_style'])) {
+    return;
+  }
+  $style = ':input[name="field_booklet_cover_style"]';
+  foreach (isueo_booklet_cover_style_fields() as $field_name => $styles) {
+    if (isset($form[$field_name])) {
+      $form[$field_name]['#states']['visible'] = [$style => array_map(fn($value) => ['value' => $value], $styles)];
+    }
+  }
+  $form['#validate'][] = 'isueo_booklet_cover_style_validate';
+  isueo_booklet_cover_picker($form);
+}
+
+/**
+ * Shows each cover style and image fit as a card with a sketch.
+ *
+ * Sketches are images/cover/{style|fit}-{value}.svg; options without one
+ * show text only.
+ */
+function isueo_booklet_cover_picker(array &$form) {
+  $path = \Drupal::service('extension.list.module')->getPath('isueo_booklet') . '/images/cover/';
+  $url_generator = \Drupal::service('file_url_generator');
+  foreach (['field_booklet_cover_style' => 'style', 'field_booklet_cover_fit' => 'fit'] as $field_name => $prefix) {
+    if (!isset($form[$field_name]['widget']['#options'])) {
+      continue;
+    }
+    foreach ($form[$field_name]['widget']['#options'] as $value => $label) {
+      $file = "$path$prefix-$value.svg";
+      if (file_exists($file)) {
+        $form[$field_name]['widget']['#options'][$value] = Markup::create('<img src="' . $url_generator->generateString($file) . '" alt="" width="60" height="80"><span>' . Html::escape((string) $label) . '</span>');
+      }
+    }
+    $form[$field_name]['#attributes']['class'][] = 'booklet-cover-picker';
+  }
+  $form['#attached']['library'][] = 'isueo_booklet/cover_picker';
+}
+
+/**
+ * Form validation: a Designed image cover needs its image.
+ */
+function isueo_booklet_cover_style_validate(array &$form, FormStateInterface $form_state) {
+  $selection = $form_state->getValue(['field_booklet_cover_designed', 'selection']) ?: [];
+  if ($form_state->getValue(['field_booklet_cover_style', 0, 'value']) === 'designed' && !array_filter(array_column($selection, 'target_id'))) {
+    $form_state->setErrorByName('field_booklet_cover_designed', t('Add the Designed Cover image, or choose a different cover style.'));
+  }
 }
 
 /**
