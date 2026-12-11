@@ -249,7 +249,52 @@ function isueo_booklet_cover_style_states(array &$form) {
     }
   }
   $form['#validate'][] = 'isueo_booklet_cover_style_validate';
+  $form['actions']['submit']['#submit'][] = 'isueo_booklet_cover_size_warning';
   isueo_booklet_cover_picker($form);
+}
+
+/**
+ * Form submission: warns when the cover image is small for print.
+ *
+ * Sizes match the Image Fit and Designed Cover field descriptions.
+ */
+function isueo_booklet_cover_size_warning(array &$form, FormStateInterface $form_state) {
+  $cover = $form_state->getFormObject()->getEntity();
+  $style = $cover->get('field_booklet_cover_style')->value;
+  $fit = $cover->get('field_booklet_cover_fit')->value;
+  if ($style === 'designed') {
+    [$field_name, $label, $min_width, $min_height] = ['field_booklet_cover_designed', t('Designed image'), 2550, 3300];
+  }
+  elseif ($style === 'image' && $fit === 'fill') {
+    [$field_name, $label, $min_width, $min_height] = ['field_booklet_cover_image', t('Fill the cover'), 2550, 3300];
+  }
+  elseif ($style === 'image' && $fit === 'banner') {
+    [$field_name, $label, $min_width, $min_height] = ['field_booklet_cover_image', t('Banner across the top'), 2550, 1275];
+  }
+  elseif ($style === 'image' && $fit === 'fit') {
+    [$field_name, $label, $min_width, $min_height] = ['field_booklet_cover_image', t('Show the whole image'), NULL, NULL];
+  }
+  else {
+    return;
+  }
+
+  $media = $cover->get($field_name)->entity;
+  $source_field = $media?->getSource()->getConfiguration()['source_field'] ?? NULL;
+  $image = $source_field && $media->hasField($source_field) ? $media->get($source_field)->first() : NULL;
+  if (!$image || !$image->width || !$image->height) {
+    return;
+  }
+  $width = (int) $image->width;
+  $height = (int) $image->height;
+  $too_small = $min_width === NULL ? max($width, $height) < 2400 : ($width < $min_width || $height < $min_height);
+  if ($too_small) {
+    \Drupal::messenger()->addWarning(t('The cover image is @width × @height px, so it may look blurry in print. For %fit, use at least @size.', [
+      '@width' => $width,
+      '@height' => $height,
+      '%fit' => $label,
+      '@size' => $min_width === NULL ? t('2400 px on the longest side') : "$min_width × $min_height px",
+    ]));
+  }
 }
 
 /**

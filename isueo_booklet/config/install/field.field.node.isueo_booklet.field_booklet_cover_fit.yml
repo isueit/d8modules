@@ -11,7 +11,7 @@ field_name: field_booklet_cover_fit
 entity_type: node
 bundle: isueo_booklet
 label: 'Image Fit'
-description: 'Show the whole image for maps and illustrations. Fill the cover for photos (edges may be cropped). Banner puts the image across the top with the title below.'
+description: 'Recommended sizes for a sharp printed cover:<ul><li><strong>Show the whole image:</strong> maps and illustrations, any shape, at least 2400 px on the longest side.</li><li><strong>Fill the cover:</strong> portrait photos, at least 2550 × 3300 px. Edges may be cropped.</li><li><strong>Banner across the top:</strong> wide photos, about 2:1, at least 2550 × 1275 px. The title goes below.</li></ul>'
 required: true
 translatable: false
 default_value:
