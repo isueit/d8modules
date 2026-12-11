@@ -107,11 +107,15 @@ function isueo_paragraphs_slug($text) {
  */
 function isueo_paragraphs_types() {
   return [
+    'card_blocks',
+    'content_card',
     'create_content',
     'embed_content',
     'existing_content',
+    'feature_with_large_image_block',
     'featured_content',
     'featured_image',
+    'image_card',
     'save_the_date',
     'section_heading',
     'staff_information',
@@ -250,4 +254,39 @@ function isueo_paragraphs_delete_type_icons(array $type_ids) {
       $file->delete();
     }
   }
+}
+
+/**
+ * Brings a site's copy of this module's config in line with what it ships.
+ *
+ * Creates any shipped config the site is missing (if its dependencies are
+ * met), and sets the ownership (enforced dependencies) of config that already
+ * exists to match the shipped files. Nothing else in existing config changes.
+ */
+function isueo_paragraphs_sync_shipped_config() {
+  $module_path = DRUPAL_ROOT . '/' . \Drupal::service('extension.list.module')->getPath('isueo_paragraphs');
+  $config_factory = \Drupal::configFactory();
+  $config_installer = \Drupal::service('config.installer');
+  $updated = 0;
+
+  foreach (['install', 'optional'] as $directory) {
+    $storage = new \Drupal\Core\Config\FileStorage($module_path . '/config/' . $directory);
+    foreach ($storage->listAll() as $name) {
+      $enforced = $storage->read($name)['dependencies']['enforced'] ?? NULL;
+      $config = $config_factory->getEditable($name);
+      if (!$enforced || $config->isNew()) {
+        continue;
+      }
+      $dependencies = $config->get('dependencies') ?: [];
+      if (($dependencies['enforced'] ?? NULL) != $enforced) {
+        $dependencies['enforced'] = $enforced;
+        $config->set('dependencies', $dependencies)->save(TRUE);
+        $updated++;
+      }
+    }
+    // Existing config is skipped; config with unmet dependencies is skipped.
+    $config_installer->installOptionalConfig($storage);
+  }
+
+  return t('Updated ownership of @count config items and added any missing ISUEO Paragraphs config.', ['@count' => $updated]);
 }

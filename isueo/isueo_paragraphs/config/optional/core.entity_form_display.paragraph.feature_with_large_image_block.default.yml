@@ -1,0 +1,32 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.feature_with_large_image_block.field_feature_large_image_block
+    - paragraphs.paragraphs_type.feature_with_large_image_block
+  module:
+    - field_formatter_class
+    - inline_entity_form
+id: paragraph.feature_with_large_image_block.default
+targetEntityType: paragraph
+bundle: feature_with_large_image_block
+mode: default
+content:
+  field_feature_large_image_block:
+    type: inline_entity_form_simple
+    weight: 0
+    region: content
+    settings:
+      form_mode: default
+      override_labels: false
+      label_singular: ''
+      label_plural: ''
+      collapsible: false
+      collapsed: false
+      revision: false
+    third_party_settings:
+      field_formatter_class:
+        class: ''
+hidden:
+  created: true
+  status: true

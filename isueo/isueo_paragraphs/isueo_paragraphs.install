@@ -27,17 +27,21 @@ function isueo_paragraphs_uninstall($is_syncing) {
   // them itself.
   if (!$is_syncing) {
     $field_names = [
+      'field_card_block',
+      'field_content_card',
       'field_create_content_body',
       'field_create_content_title',
       'field_embed_block',
       'field_existing_content_search',
       'field_featured_content_body',
+      'field_feature_large_image_block',
       'field_featured_content_title',
       'field_newsletter_event_date',
       'field_newsletter_event_link',
       'field_newsletter_event_location',
       'field_newsletter_event_time',
       'field_newsletter_event_title',
+      'field_image_card',
       'field_newsletter_featured_image',
       'field_section_heading',
       'field_staff_selector',
@@ -48,4 +52,18 @@ function isueo_paragraphs_uninstall($is_syncing) {
       }
     }
   }
+}
+
+/**
+ * Add the Card Deck, Content Card, Image Card and Feature with Large Image
+ * Block paragraph types and the Block paragraph category.
+ *
+ * The four types are in config/optional: each needs its custom block type
+ * (from isueo_card_deck, content_bean_cards, image_bean_cards or
+ * feature_with_large_image) and Inline Entity Form, and is only added on sites
+ * that have them. Config that already exists is not changed except for which
+ * module it belongs to.
+ */
+function isueo_paragraphs_update_10001() {
+  return isueo_paragraphs_sync_shipped_config();
 }

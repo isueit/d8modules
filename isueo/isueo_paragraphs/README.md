@@ -13,9 +13,28 @@ Shared paragraph types for ISUEO content types, so modules such as Newsletter an
 | Image | `featured_image` | `field_newsletter_featured_image` (banner from `images/`) |
 | Save the Date | `save_the_date` | `field_newsletter_event_date`, `_title`, `_time`, `_location`, `_link` |
 
+### Block paragraph types (config/optional)
+
+These embed a custom block. Each is added only on sites that have its block type's module and Inline Entity Form, and is removed if that block type is deleted.
+
+| Paragraph type | Machine name | Field | Custom block type (module) |
+| --- | --- | --- | --- |
+| Card Deck | `card_blocks` | `field_card_block` | `isueo_card_deck` (isueo_card_deck) |
+| Content Card | `content_card` | `field_content_card` | `content_card` (content_bean_cards) |
+| Image Card | `image_card` | `field_image_card` | `image_card` (image_bean_cards) |
+| Feature with Large Image Block | `feature_with_large_image_block` | `field_feature_large_image_block` | `feature_with_large_image` (feature_with_large_image) |
+
+When a site installs one of those modules later, Drupal adds the matching paragraph type automatically.
+
 Some field names still say "newsletter" because renaming a field means migrating its data; the names don't limit where the types can be used.
 
-Also provides the Content, Headers, Staff, Events and Featured paragraph categories (Paragraphs Editor Enhancements) and the `entity_references` view used by the Staff Information selector.
+Also provides the Block, Content, Headers, Staff, Events and Featured paragraph categories (Paragraphs Editor Enhancements) and the `entity_references` view used by the Staff Information selector.
+
+## Exported config
+
+Files in `config/` have no `uuid` or `_core` keys. Paragraph types keep `icon_uuid` and the matching `file:file:…` dependency: that is the icon file's UUID, which Paragraphs uses to recreate the icon from `icon_default`.
+
+`isueo_paragraphs_sync_shipped_config()` adds any config a site is missing and sets ownership of existing config to match these files. Update hooks call it after config is added or changed here.
 
 ## Existing newsletter sites
 

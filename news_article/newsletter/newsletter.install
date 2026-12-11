@@ -196,10 +196,9 @@ function _newsletter_install_isueo_paragraphs() {
     $config_installer->setSyncing(FALSE);
   }
 
-  // Create any of the module's config this site is missing. Existing config
-  // is skipped.
-  $path = DRUPAL_ROOT . '/' . $module_list->getPath('isueo_paragraphs') . '/config/install';
-  $config_installer->installOptionalConfig(new \Drupal\Core\Config\FileStorage($path));
+  // Create any of its config this site is missing and set ownership.
+  \Drupal::moduleHandler()->loadInclude('isueo_paragraphs', 'module');
+  isueo_paragraphs_sync_shipped_config();
 }
 
 /**

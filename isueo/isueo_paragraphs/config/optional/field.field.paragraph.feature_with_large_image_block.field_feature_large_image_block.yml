@@ -1,0 +1,28 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - block_content.type.feature_with_large_image
+    - field.storage.paragraph.field_feature_large_image_block
+    - paragraphs.paragraphs_type.feature_with_large_image_block
+id: paragraph.feature_with_large_image_block.field_feature_large_image_block
+field_name: field_feature_large_image_block
+entity_type: paragraph
+bundle: feature_with_large_image_block
+label: 'Feature with Large Image Block'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:block_content'
+  handler_settings:
+    target_bundles:
+      feature_with_large_image: feature_with_large_image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference
