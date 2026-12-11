@@ -39,7 +39,7 @@
       <td align="center" valign="top">
 
         {# Get hero background image #}
-        {% set hero_image_url = '' %}
+        {% set hero_image_url = hero_image_url ?? '' %}
         {% set hero_fallback_color = '#c8102e' %}
         {% if node.field_newsletter_hero is not empty %}
           {% set hero_paragraph = node.field_newsletter_hero.0.entity %}
@@ -47,9 +47,7 @@
             {% if hero_paragraph.field_newsletter_featured_image is not empty %}
               {% set image_value = hero_paragraph.field_newsletter_featured_image.value %}
               {% if image_value %}
-                {% set module_path = 'modules/custom/d8modules/news_article/newsletter' %}
-                {% set base_url_clean = url('<front>')|render|trim('/') %}
-                {% set hero_image_url = base_url_clean ~ '/' ~ module_path ~ '/images/' ~ image_value ~ '.png' %}
+                {# hero_image_url (absolute) comes from newsletter_preprocess_node(). #}
                 {# Match the fallback shown when the image itself can't load
                    (e.g. blocked/unreachable) to that image's own palette:
                    the 4-H banners are green, the general one is ISU red.

@@ -69,8 +69,8 @@ class ParagraphsInUseUninstallValidator implements ModuleUninstallValidatorInter
     }
     return [
       $this->formatPlural($in_use,
-        '1 item of content (a node, block or paragraph) still uses Create Content, Section Heading, Staff Information or Embed Content paragraphs. Delete it before uninstalling.',
-        '@count items of content (nodes, blocks or paragraphs) still use Create Content, Section Heading, Staff Information or Embed Content paragraphs. Delete them before uninstalling.'),
+        '1 item of content (a node, block or paragraph) still uses paragraph types from ISUEO Paragraphs. Delete it before uninstalling.',
+        '@count items of content (nodes, blocks or paragraphs) still use paragraph types from ISUEO Paragraphs. Delete them before uninstalling.'),
     ];
   }
 

@@ -4,12 +4,6 @@ newsletter:
     theme:
       css/newsletter.css: {}
 
-image_widget:
-  version: 1.x
-  css:
-    theme:
-      css/image_widget.css: {}
-
 export:
   version: 1.x
   css:

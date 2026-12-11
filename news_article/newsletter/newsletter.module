@@ -31,6 +31,11 @@ function newsletter_preprocess_node(&$variables)
     if (file_exists(DRUPAL_ROOT . '/' . $module_path . '/images/' . $wordmark_filename)) {
       $variables['wordmark_url'] = base_path() . $module_path . '/images/' . $wordmark_filename;
     }
+
+    // Absolute URL of the hero banner for the exported email.
+    if ($node->hasField('field_newsletter_hero') && ($hero = $node->get('field_newsletter_hero')->entity) && $hero->hasField('field_newsletter_featured_image')) {
+      $variables['hero_image_url'] = _newsletter_featured_image_url($hero->get('field_newsletter_featured_image')->value, TRUE);
+    }
   }
 }
 
@@ -41,15 +46,17 @@ function newsletter_preprocess_node(&$variables)
 function newsletter_theme($existing, $type, $theme, $path)
 {
   return [
-    'paragraph__featured_content' => [
-      'template' => 'paragraph--featured-content',
-      'base hook' => 'paragraph',
-    ],
     // Newsletter styling for the shared Section Heading paragraph
     // (isueo_paragraphs). Chosen by newsletter_theme_suggestions_field_alter().
     'field__paragraph__field_section_heading__newsletter' => [
       'template' => 'field--paragraph--field-section-heading--newsletter',
       'base hook' => 'field',
+    ],
+
+    // Newsletter version of the shared Article paragraph ("In This Issue").
+    'paragraph__featured_content__newsletter' => [
+      'template' => 'paragraph--featured-content--newsletter',
+      'base hook' => 'paragraph',
     ],
 
     'page__type__newsletter__canonical' => [
@@ -165,6 +172,23 @@ function newsletter_theme_suggestions_field_alter(array &$suggestions, array $va
 }
 
 /**
+ * Implements hook_theme_suggestions_HOOK_alter() for the "paragraph" theme hook.
+ *
+ * On a newsletter, the shared Article paragraph uses the newsletter version
+ * ("In This Issue" list, styled by css/newsletter.css and the export).
+ */
+function newsletter_theme_suggestions_paragraph_alter(array &$suggestions, array $variables) {
+  $paragraph = $variables['elements']['#paragraph'] ?? NULL;
+  if (!$paragraph || $paragraph->bundle() !== 'featured_content') {
+    return;
+  }
+  $parent = $paragraph->getParentEntity();
+  if ($parent instanceof NodeInterface && $parent->bundle() == 'newsletter') {
+    $suggestions[] = 'paragraph__featured_content__newsletter';
+  }
+}
+
+/**
  * Implements hook_form_alter().
  */
 function newsletter_form_alter(&$form, FormStateInterface $form_state, $form_id)
@@ -200,46 +224,6 @@ function newsletter_form_alter(&$form, FormStateInterface $form_state, $form_id)
 
 
 /**
- * Implements hook_field_widget_single_element_form_alter().
- */
-
-function newsletter_field_widget_single_element_form_alter(array &$element, FormStateInterface $form_state, array $context)
-{
-  // Want to alert the featured image paragraph type
-  if (isset($element['#paragraph_type']) && $element['#paragraph_type'] === 'featured_image') {
-    // Initialize some variables
-    $image_files = [];
-    $module_path = \Drupal::service('module_handler')->getModule('newsletter')->getPath();
-    $images_path = DRUPAL_ROOT . '/' . $module_path . '/images';
-
-    // Build the array of filenames and image urls
-    foreach (glob($images_path . '/*.*') as $file) {
-      $path_info = pathinfo($file);
-      $image_files[$path_info['filename']] = '<img src="' . htmlspecialchars(base_path() . $module_path . '/images/' . $path_info['basename']) . '" ' .
-        'alt="' . htmlspecialchars($path_info['filename']) . '" ' .
-        'class="module-image-thumbnail" ' .
-        'width="300px" ' .
-        'height="auto" ' .
-        ' />';
-    }
-
-    // Replace the $labels in the radio buttons
-    foreach ($element['subform']['field_newsletter_featured_image']['widget']['#options'] as $value => $label) {
-      if ($value == '_none') {
-        $element['subform']['field_newsletter_featured_image']['widget']['#options']['_none'] = 'None';
-      } elseif (array_key_exists($value, $image_files)) {
-        $element['subform']['field_newsletter_featured_image']['widget']['#options'][$value] = 
-          '<span class="featured-image-option">' .
-            '<span class="featured-image-label">' . $label . '</span>' .
-            '<span class="featured-image-preview">' . $image_files[$value] . '</span>' .
-          '</span>';
-      }
-    }
-      $element['subform']['field_newsletter_featured_image']['widget']['#attached']['library'][] = 'newsletter/image_widget';
-
-  }
-}
-/**
  * Implements hook_preprocess_paragraph().
  */
 function newsletter_preprocess_paragraph(&$variables) {
@@ -247,31 +231,8 @@ function newsletter_preprocess_paragraph(&$variables) {
   
   // Section heading anchor ids are added by isueo_paragraphs.
 
-  // Pass section_headings to featured content paragraph
-  if ($paragraph->bundle() == 'featured_content') {
-    // Get parent node to access section_headings
-    $parent = $paragraph->getParentEntity();
-    if ($parent && $parent->hasField('field_newsletter_content')) {
-      $section_headings = [];
-      
-      foreach ($parent->field_newsletter_content as $paragraph_item) {
-        $p = $paragraph_item->entity;
-        
-        if ($p && $p->bundle() == 'section_heading') {
-          $heading_text = $p->field_section_heading->value;
-          $heading_slug = _newsletter_create_slug($heading_text);
-          $heading_id = $heading_slug . '-' . $p->id();
-          
-          $section_headings[] = [
-            'id' => $heading_id,
-            'text' => $heading_text,
-          ];
-        }
-      }
-      
-      $variables['section_headings'] = $section_headings;
-    }
-  }
+  // Article "In This Issue" headings are added by isueo_paragraphs.
+
     $parent = $paragraph->getParentEntity();
   
   if ($parent && $parent->hasField('field_newsletter_type') && !$parent->get('field_newsletter_type')->isEmpty()) {
@@ -292,18 +253,22 @@ function newsletter_preprocess_paragraph(&$variables) {
 }
 
 /**
- * Helper function to create URL-friendly slug.
+ * Returns the URL of a hero banner (Image paragraph value), or NULL.
  *
- * Must match isueo_paragraphs_slug(): the "In this issue" links built from
- * this point at the section heading ids that isueo_paragraphs adds. Kept
- * separate so newsletter pages don't fatal if code is deployed before
- * newsletter_update_10001() has installed isueo_paragraphs.
+ * The banners belong to isueo_paragraphs. Falls back to this module's own
+ * copies, which are kept because newsletter emails already sent link to them
+ * (and so pages still work if code is deployed before newsletter_update_10001()
+ * has installed isueo_paragraphs).
  */
-function _newsletter_create_slug($text) {
-  $slug = strtolower(trim($text));
-  $slug = preg_replace('/[^a-z0-9\s-]/', '', $slug);
-  $slug = preg_replace('/[\s_]+/', '-', $slug);
-  return preg_replace('/-+/', '-', $slug);
+function _newsletter_featured_image_url($value, $absolute = FALSE) {
+  if (function_exists('isueo_paragraphs_featured_image_url')) {
+    return isueo_paragraphs_featured_image_url($value, $absolute);
+  }
+  $path = \Drupal::service('extension.list.module')->getPath('newsletter') . '/images/' . $value . '.png';
+  if (!$value || !file_exists(DRUPAL_ROOT . '/' . $path)) {
+    return NULL;
+  }
+  return $absolute ? \Drupal::service('file_url_generator')->generateAbsoluteString($path) : base_path() . $path;
 }
 
 /**
@@ -372,20 +337,8 @@ function newsletter_preprocess_page(&$variables) {
         $image_value = $first_paragraph->get('field_newsletter_featured_image')->value;
         
         if ($image_value) {
-          $module_handler = \Drupal::service('extension.list.module');
-          $module_path = $module_handler->getPath('newsletter');
-          
-          $extensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
-          $image_url = NULL;
-          
-          foreach ($extensions as $ext) {
-            $file_path = DRUPAL_ROOT . '/' . $module_path . '/images/' . $image_value . '.' . $ext;
-            if (file_exists($file_path)) {
-              $image_url = base_path() . $module_path . '/images/' . $image_value . '.' . $ext;
-              break;
-            }
-          }
-          
+          $image_url = _newsletter_featured_image_url($image_value);
+
           $variables['featured_image_url'] = $image_url;
           $variables['featured_image_name'] = $image_value;
           $variables['newsletter_print_color'] = in_array($image_value, ['4h_dark', '4h_light'], TRUE) ? '#008540' : '#c8102e';
@@ -540,19 +493,7 @@ function newsletter_preprocess_field(&$variables) {
           $image_value = $hero_paragraph->get('field_newsletter_featured_image')->value;
           
           if ($image_value) {
-            $module_handler = \Drupal::service('extension.list.module');
-            $module_path = $module_handler->getPath('newsletter');
-            
-            $extensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
-            
-            foreach ($extensions as $ext) {
-              $file_path = DRUPAL_ROOT . '/' . $module_path . '/images/' . $image_value . '.' . $ext;
-              
-              if (file_exists($file_path)) {
-                $variables['background_image_url'] = base_path() . $module_path . '/images/' . $image_value . '.' . $ext;
-                break;
-              }
-            }
+            $variables['background_image_url'] = _newsletter_featured_image_url($image_value);
           }
         }
       }

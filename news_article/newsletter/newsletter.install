@@ -93,11 +93,7 @@ function newsletter_uninstall($is_syncing = FALSE)
     ],
   ]);
 
-  // Icon files of the newsletter-only paragraph types deleted below.
-  isueo_paragraphs_delete_type_icons(['existing_content', 'featured_content', 'featured_image', 'save_the_date']);
-
-  // Delete content type. This also deletes its fields, the newsletter-only
-  // paragraph types and their fields. The shared paragraph types belong to
+  // Delete content type and its fields. The paragraph types belong to
   // isueo_paragraphs and are kept.
   $content_type = $entity_type_manager
     ->getStorage('node_type')
@@ -125,6 +121,85 @@ function newsletter_uninstall($is_syncing = FALSE)
   }
 
   newsletter_handle_permissions(false);
+}
+
+/**
+ * Move the remaining paragraph types to isueo_paragraphs.
+ *
+ * Existing Content, Article (featured_content), Image (featured_image) and
+ * Save the Date, with their fields, displays and the Events and Featured
+ * paragraph categories. As in newsletter_update_10001(), existing config and
+ * content are kept; only which module the config belongs to changes. Without
+ * this, deleting the newsletter content type would delete these types.
+ */
+function newsletter_update_10002() {
+  _newsletter_install_isueo_paragraphs();
+
+  $config_factory = \Drupal::configFactory();
+  $moved = [
+    'paragraphs.paragraphs_type.existing_content',
+    'paragraphs.paragraphs_type.featured_content',
+    'paragraphs.paragraphs_type.featured_image',
+    'paragraphs.paragraphs_type.save_the_date',
+    'paragraphs_ee.paragraphs_category.events',
+    'paragraphs_ee.paragraphs_category.featured',
+  ];
+  $updated = 0;
+  foreach ($moved as $name) {
+    $config = $config_factory->getEditable($name);
+    if ($config->isNew()) {
+      continue;
+    }
+    $dependencies = $config->get('dependencies') ?: [];
+    $dependencies['enforced'] = ['module' => ['isueo_paragraphs']];
+    $config->set('dependencies', $dependencies)->save(TRUE);
+    $updated++;
+  }
+
+  return t('Moved @count more config items to isueo_paragraphs. Export configuration (drush cex) and commit it before the next config import.', ['@count' => $updated]);
+}
+
+/**
+ * Installs isueo_paragraphs on a site that already has its config.
+ *
+ * isueo_paragraphs ships its config in config/install so a fresh install of
+ * newsletter works. On sites that already have newsletter, that config already
+ * exists (it used to ship with newsletter), and a normal install would stop
+ * with "configuration already exists". So the module is installed the way a
+ * config import installs one: without creating any config, leaving the
+ * existing config, and the content that depends on it, untouched. Anything in
+ * its config/install that the site doesn't have is then created.
+ */
+function _newsletter_install_isueo_paragraphs() {
+  $module_handler = \Drupal::moduleHandler();
+  if ($module_handler->moduleExists('isueo_paragraphs')) {
+    return;
+  }
+  $module_installer = \Drupal::service('module_installer');
+  $module_list = \Drupal::service('extension.list.module');
+
+  // Install missing dependencies normally first, so their own config is
+  // created.
+  $missing = array_filter(array_keys($module_list->get('isueo_paragraphs')->requires), fn($module) => !$module_handler->moduleExists($module));
+  if ($missing) {
+    $module_installer->install($missing);
+  }
+
+  /** @var \Drupal\Core\Config\ConfigInstallerInterface $config_installer */
+  $config_installer = \Drupal::service('config.installer');
+  $config_installer->setSourceStorage(\Drupal::service('config.storage'));
+  $config_installer->setSyncing(TRUE);
+  try {
+    $module_installer->install(['isueo_paragraphs'], FALSE);
+  }
+  finally {
+    $config_installer->setSyncing(FALSE);
+  }
+
+  // Create any of the module's config this site is missing. Existing config
+  // is skipped.
+  $path = DRUPAL_ROOT . '/' . $module_list->getPath('isueo_paragraphs') . '/config/install';
+  $config_installer->installOptionalConfig(new \Drupal\Core\Config\FileStorage($path));
 }
 
 /**
@@ -157,13 +232,11 @@ function newsletter_handle_permissions(bool $grant_permissions)
  * types can use them without depending on newsletter.
  *
  * Existing config and paragraph content are not re-created or changed. This
- * only installs the module (its config is in config/optional, so items that
- * already exist are skipped) and changes which module the config belongs to.
+ * only installs the module (see _newsletter_install_isueo_paragraphs()) and
+ * changes which module the config belongs to.
  */
 function newsletter_update_10001() {
-  if (!\Drupal::moduleHandler()->moduleExists('isueo_paragraphs')) {
-    \Drupal::service('module_installer')->install(['isueo_paragraphs']);
-  }
+  _newsletter_install_isueo_paragraphs();
 
   $config_factory = \Drupal::configFactory();
   $moved = [

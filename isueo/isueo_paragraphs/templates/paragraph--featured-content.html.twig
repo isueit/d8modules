@@ -1,0 +1,36 @@
+{#
+/**
+ * @file
+ * Default output for the Article (featured_content) paragraph.
+ *
+ * - section_headings: the section headings on the same page, each with
+ *   "id" and "text" (from isueo_paragraphs_preprocess_paragraph()).
+ *
+ * Content types can supply their own variant through a theme suggestion
+ * (the newsletter module uses paragraph--featured-content--newsletter).
+ */
+#}
+{% set classes = ['paragraph', 'paragraph--type--' ~ (paragraph.bundle|clean_class), view_mode ? 'paragraph--view-mode--' ~ (view_mode|clean_class), not paragraph.isPublished() ? 'paragraph--unpublished'] %}
+{% block paragraph %}
+  <div {{ attributes.addClass(classes) }}>
+    {% block content %}
+      {% if paragraph.field_featured_content_title.value %}
+        <h2 class="isu-block-title h4">{{ content.field_featured_content_title }}</h2>
+      {% endif %}
+      {% if content.field_featured_content_body is not empty %}
+        {{ content.field_featured_content_body }}
+      {% endif %}
+    {% endblock %}
+  </div>
+  {% if section_headings is not empty %}
+    <nav class="section-index-wrapper" aria-labelledby="section-index-title-{{ paragraph.id() }}">
+      {% set heading_tag = paragraph.field_featured_content_title.value ? 'h3' : 'h2' %}
+      <{{ heading_tag }} id="section-index-title-{{ paragraph.id() }}" class="section-index-title">{{ 'Contents'|t }}</{{ heading_tag }}>
+      <ul class="section-index">
+        {% for heading in section_headings %}
+          <li><a href="#{{ heading.id }}">{{ heading.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  {% endif %}
+{% endblock %}

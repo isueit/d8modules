@@ -26,7 +26,23 @@ function isueo_paragraphs_uninstall($is_syncing) {
   // part of a module uninstall, so delete ours here. A config import removes
   // them itself.
   if (!$is_syncing) {
-    foreach (['field_create_content_body', 'field_create_content_title', 'field_section_heading', 'field_staff_selector', 'field_embed_block'] as $field_name) {
+    $field_names = [
+      'field_create_content_body',
+      'field_create_content_title',
+      'field_embed_block',
+      'field_existing_content_search',
+      'field_featured_content_body',
+      'field_featured_content_title',
+      'field_newsletter_event_date',
+      'field_newsletter_event_link',
+      'field_newsletter_event_location',
+      'field_newsletter_event_time',
+      'field_newsletter_event_title',
+      'field_newsletter_featured_image',
+      'field_section_heading',
+      'field_staff_selector',
+    ];
+    foreach ($field_names as $field_name) {
       if ($storage = FieldStorageConfig::loadByName('paragraph', $field_name)) {
         $storage->delete();
       }

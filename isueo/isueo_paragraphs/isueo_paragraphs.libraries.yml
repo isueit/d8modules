@@ -1,0 +1,5 @@
+featured_image_widget:
+  version: 1.x
+  css:
+    theme:
+      css/featured_image_widget.css: {}

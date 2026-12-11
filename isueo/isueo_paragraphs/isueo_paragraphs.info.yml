@@ -7,6 +7,9 @@ package: 'ISUEO'
 dependencies:
   - drupal:node
   - drupal:text
+  - drupal:datetime
+  - drupal:link
+  - drupal:options
   - drupal:views
   - drupal:paragraphs
   - drupal:paragraphs_ee

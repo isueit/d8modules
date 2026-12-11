@@ -3,7 +3,7 @@ status: true
 dependencies:
   enforced:
     module:
-      - newsletter
+      - isueo_paragraphs
 id: featured
 label: Featured
 description:

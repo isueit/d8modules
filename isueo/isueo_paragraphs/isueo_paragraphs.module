@@ -18,6 +18,10 @@ function isueo_paragraphs_theme($existing, $type, $theme, $path) {
       'template' => 'paragraph--create-content',
       'base hook' => 'paragraph',
     ],
+    'paragraph__featured_content' => [
+      'template' => 'paragraph--featured-content',
+      'base hook' => 'paragraph',
+    ],
     'field__paragraph__field_section_heading' => [
       'template' => 'field--paragraph--field-section-heading',
       'base hook' => 'field',
@@ -38,6 +42,43 @@ function isueo_paragraphs_preprocess_paragraph(&$variables) {
     $variables['heading_id'] = $heading_id;
     $variables['attributes']['id'] = $heading_id;
   }
+
+  // Article paragraphs list the section headings on the same page.
+  if ($paragraph->bundle() == 'featured_content') {
+    $parent = $paragraph->getParentEntity();
+    $variables['section_headings'] = $parent ? isueo_paragraphs_section_headings($parent) : [];
+  }
+}
+
+/**
+ * Returns the section headings on an entity, in order.
+ *
+ * Looks through every paragraph field on the entity, so it works whichever
+ * field the headings are in (field_newsletter_content on newsletters).
+ *
+ * @return array
+ *   A list of ['id' => anchor id, 'text' => heading text].
+ */
+function isueo_paragraphs_section_headings($entity) {
+  $headings = [];
+  if (!$entity instanceof \Drupal\Core\Entity\FieldableEntityInterface) {
+    return $headings;
+  }
+  foreach ($entity->getFields() as $field) {
+    if ($field->getFieldDefinition()->getType() !== 'entity_reference_revisions' || $field->getFieldDefinition()->getSetting('target_type') !== 'paragraph') {
+      continue;
+    }
+    foreach ($field as $item) {
+      $paragraph = $item->entity;
+      if ($paragraph && $paragraph->bundle() == 'section_heading') {
+        $headings[] = [
+          'id' => isueo_paragraphs_section_heading_id($paragraph),
+          'text' => $paragraph->get('field_section_heading')->value,
+        ];
+      }
+    }
+  }
+  return $headings;
 }
 
 /**
@@ -65,7 +106,78 @@ function isueo_paragraphs_slug($text) {
  * Returns the machine names of the paragraph types this module provides.
  */
 function isueo_paragraphs_types() {
-  return ['create_content', 'section_heading', 'staff_information', 'embed_content'];
+  return [
+    'create_content',
+    'embed_content',
+    'existing_content',
+    'featured_content',
+    'featured_image',
+    'save_the_date',
+    'section_heading',
+    'staff_information',
+  ];
+}
+
+/**
+ * Returns the banner images offered by the Image (featured_image) paragraph.
+ *
+ * Each file in this module's images folder is a choice; its file name without
+ * the extension is the field value (field_newsletter_featured_image).
+ *
+ * @return array
+ *   File paths relative to the Drupal root, keyed by field value.
+ */
+function isueo_paragraphs_featured_images() {
+  $module_path = \Drupal::service('extension.list.module')->getPath('isueo_paragraphs');
+  $images = [];
+  foreach (glob(DRUPAL_ROOT . '/' . $module_path . '/images/*.*') as $file) {
+    $images[pathinfo($file, PATHINFO_FILENAME)] = $module_path . '/images/' . basename($file);
+  }
+  return $images;
+}
+
+/**
+ * Returns the URL of a featured image by field value, or NULL.
+ *
+ * @param string $value
+ *   The field_newsletter_featured_image value, e.g. '4h_dark'.
+ * @param bool $absolute
+ *   TRUE for an absolute URL (for emails), FALSE for a root-relative one.
+ */
+function isueo_paragraphs_featured_image_url($value, $absolute = FALSE) {
+  $images = isueo_paragraphs_featured_images();
+  if (!$value || !isset($images[$value])) {
+    return NULL;
+  }
+  return $absolute
+    ? \Drupal::service('file_url_generator')->generateAbsoluteString($images[$value])
+    : base_path() . $images[$value];
+}
+
+/**
+ * Implements hook_field_widget_single_element_form_alter().
+ *
+ * Shows a preview of each banner on the Image paragraph's radio buttons.
+ */
+function isueo_paragraphs_field_widget_single_element_form_alter(array &$element, \Drupal\Core\Form\FormStateInterface $form_state, array $context) {
+  if (($element['#paragraph_type'] ?? NULL) !== 'featured_image' || !isset($element['subform']['field_newsletter_featured_image']['widget']['#options'])) {
+    return;
+  }
+  $images = isueo_paragraphs_featured_images();
+  $widget = &$element['subform']['field_newsletter_featured_image']['widget'];
+  foreach ($widget['#options'] as $value => $label) {
+    if ($value == '_none') {
+      $widget['#options']['_none'] = t('None');
+    }
+    elseif (isset($images[$value])) {
+      $widget['#options'][$value] =
+        '<span class="featured-image-option">' .
+          '<span class="featured-image-label">' . $label . '</span>' .
+          '<span class="featured-image-preview"><img src="' . htmlspecialchars(base_path() . $images[$value]) . '" alt="' . htmlspecialchars($value) . '" class="module-image-thumbnail" width="300px" height="auto" /></span>' .
+        '</span>';
+    }
+  }
+  $widget['#attached']['library'][] = 'isueo_paragraphs/featured_image_widget';
 }
 
 /**
