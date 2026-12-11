@@ -1,0 +1,12 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - isueo_paragraphs
+id: block
+label: Block
+description:
+  value: '<p><span>Paragraphs based on content block types.</span></p>'
+  format: wysiwyg
+weight: 0
