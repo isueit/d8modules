@@ -5,7 +5,14 @@
  * Booklets: a Booklet Cover and its Booklet Pages.
  */
 
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Menu\MenuLinkDefault;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Url;
+use Drupal\node\Entity\NodeType;
+use Drupal\node\NodeInterface;
 use Drupal\paragraphs\ParagraphsTypeInterface;
 
 /**
@@ -116,5 +123,159 @@ function isueo_booklet_apply_sitemap_settings(?array $modules = NULL) {
 function isueo_booklet_modules_installed($modules, $is_syncing) {
   if (!$is_syncing) {
     isueo_booklet_apply_sitemap_settings($modules);
+  }
+}
+
+/**
+ * Implements hook_menu_links_discovered_alter().
+ *
+ * Shows the cover as "Booklet" and drops Booklet Page, which is added from
+ * its booklet.
+ */
+function isueo_booklet_menu_links_discovered_alter(array &$links) {
+  $add = 'admin_toolbar_tools.extra_links:node.add';
+  unset($links["$add.isueo_booklet_page"]);
+  if (isset($links["$add.isueo_booklet"])) {
+    // Admin Toolbar's link class shows the type label; the default uses ours.
+    $type = NodeType::load('isueo_booklet');
+    $links["$add.isueo_booklet"]['class'] = MenuLinkDefault::class;
+    $links["$add.isueo_booklet"]['title'] = 'Booklet';
+    $links["$add.isueo_booklet"]['description'] = $type?->getDescription() ?? '';
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for node_add_list.
+ */
+function isueo_booklet_preprocess_node_add_list(&$variables) {
+  unset($variables['content']['isueo_booklet_page'], $variables['types']['isueo_booklet_page']);
+}
+
+/**
+ * Returns the cover and parent named by ?booklet= and ?parent=.
+ *
+ * @return \Drupal\node\NodeInterface[]|null
+ *   [cover, parent], or NULL if the booklet is missing or not editable. An
+ *   invalid parent falls back to the cover.
+ */
+function isueo_booklet_page_add_context() {
+  $query = \Drupal::request()->query;
+  $storage = \Drupal::entityTypeManager()->getStorage('node');
+  $id = $query->get('booklet');
+  $cover = is_scalar($id) && ctype_digit((string) $id) ? $storage->load($id) : NULL;
+  if (!$cover || $cover->bundle() !== 'isueo_booklet' || !$cover->access('update')) {
+    return NULL;
+  }
+  $parent = $cover;
+  $id = $query->get('parent');
+  if (is_scalar($id) && ctype_digit((string) $id) && $id != $cover->id()) {
+    $node = $storage->load($id);
+    if ($node && $node->bundle() === 'isueo_booklet_page' && $node->get('field_booklet_root')->target_id == $cover->id()) {
+      $parent = $node;
+    }
+  }
+  return [$cover, $parent];
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_prepare_form() for node.
+ */
+function isueo_booklet_node_prepare_form(NodeInterface $node, $operation, FormStateInterface $form_state) {
+  if ($node->isNew() && $node->bundle() === 'isueo_booklet_page' && ($context = isueo_booklet_page_add_context())) {
+    $node->set('field_booklet_root', $context[0]);
+    $node->set('field_booklet_parent', $context[1]);
+  }
+}
+
+/**
+ * Implements hook_form_BASE_FORM_ID_alter() for node_form.
+ */
+function isueo_booklet_form_node_form_alter(&$form, FormStateInterface $form_state) {
+  $node = $form_state->getFormObject()->getEntity();
+  if ($node->bundle() !== 'isueo_booklet_page' || !isset($form['field_booklet_parent']['widget']['#options'])) {
+    return;
+  }
+  // The booklet comes from the link and can't be changed here.
+  $form['field_booklet_root']['#disabled'] = TRUE;
+
+  $cover = $node->get('field_booklet_root')->entity;
+  if (!$cover) {
+    return;
+  }
+  $options = &$form['field_booklet_parent']['widget']['#options'];
+  // Replaces the per-bundle groups with this booklet's outline.
+  $options = array_intersect_key($options, ['_none' => TRUE]) + [$cover->id() => $cover->label()] + isueo_booklet_outline_options($cover, $node->id());
+}
+
+/**
+ * Returns a booklet's pages as indented select options, in outline order.
+ *
+ * @param \Drupal\node\NodeInterface $cover
+ *   The booklet cover.
+ * @param int|string|null $exclude
+ *   A page to leave out, with its subpages.
+ */
+function isueo_booklet_outline_options(NodeInterface $cover, $exclude = NULL) {
+  $storage = \Drupal::entityTypeManager()->getStorage('node');
+  $ids = $storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('type', 'isueo_booklet_page')
+    ->condition('field_booklet_root', $cover->id())
+    ->sort('field_booklet_weight')
+    ->sort('title')
+    ->execute();
+  $children = [];
+  foreach ($storage->loadMultiple($ids) as $page) {
+    $children[$page->get('field_booklet_parent')->target_id][] = $page;
+  }
+  $options = [];
+  $walk = function ($parent_id, $depth) use (&$walk, &$options, $children, $exclude) {
+    foreach ($children[$parent_id] ?? [] as $page) {
+      if ($page->id() == $exclude) {
+        continue;
+      }
+      $options[$page->id()] = str_repeat('-- ', $depth) . $page->label();
+      $walk($page->id(), $depth + 1);
+    }
+  };
+  $walk($cover->id(), 1);
+  return $options;
+}
+
+/**
+ * Implements hook_menu_local_tasks_alter().
+ *
+ * Adds "Add page" to covers and pages, and "Add subpage" to pages.
+ */
+function isueo_booklet_menu_local_tasks_alter(&$data, $route_name, RefinableCacheableDependencyInterface &$cacheability) {
+  $node = \Drupal::routeMatch()->getParameter('node');
+  if (!$node instanceof NodeInterface || !in_array($node->bundle(), ['isueo_booklet', 'isueo_booklet_page'], TRUE)) {
+    return;
+  }
+  $cacheability->addCacheableDependency($node);
+  $cover = $node->bundle() === 'isueo_booklet' ? $node : $node->get('field_booklet_root')->entity;
+  if (!$cover) {
+    return;
+  }
+  $access = \Drupal::entityTypeManager()->getAccessControlHandler('node')->createAccess('isueo_booklet_page', NULL, [], TRUE)
+    ->andIf($cover->access('update', NULL, TRUE));
+  $cacheability->addCacheableDependency($access)->addCacheableDependency($cover);
+
+  $tasks = ['isueo_booklet.add_page' => [t('Add page'), $cover, 50]];
+  if ($node !== $cover) {
+    $tasks['isueo_booklet.add_subpage'] = [t('Add subpage'), $node, 51];
+  }
+  foreach ($tasks as $key => [$title, $parent, $weight]) {
+    $data['tabs'][0][$key] = [
+      '#theme' => 'menu_local_task',
+      '#link' => [
+        'title' => $title,
+        'url' => Url::fromRoute('entity.node.add_form', ['node_type' => 'isueo_booklet_page'], [
+          'query' => ['booklet' => $cover->id(), 'parent' => $parent->id()],
+        ]),
+      ],
+      '#access' => $access,
+      '#weight' => $weight,
+    ];
   }
 }

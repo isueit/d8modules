@@ -1,0 +1,6 @@
+services:
+  isueo_booklet.page_add_subscriber:
+    class: Drupal\isueo_booklet\EventSubscriber\PageAddSubscriber
+    arguments: ['@current_route_match', '@messenger']
+    tags:
+      - { name: event_subscriber }
