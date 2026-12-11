@@ -4,7 +4,10 @@ Publishes multi-page booklets (RHRA action plans, First Impressions reports, 4-H
 
 ## Content model
 
-One content type, **Booklet** (`isueo_booklet`), for every page. A page with no **Booklet** (`field_booklet_root`) is a cover page and starts a booklet; other pages belong to a booklet and have a **Parent page** (`field_booklet_parent`) and **Weight** (`field_booklet_weight`).
+Two content types:
+
+- **Booklet Cover** (`isueo_booklet`) starts a booklet: title, subtitle, cover style and images, partner logos, and table of contents settings.
+- **Booklet Page** (`isueo_booklet_page`) holds the content. Each page has a **Booklet** (`field_booklet_root`, the cover), a **Parent page** (`field_booklet_parent`, the cover or another page, so pages can nest) and a **Weight** (`field_booklet_weight`).
 
 Page content is built from paragraphs in **Add Content** (`field_add_booklet_content`), using the shared types from [ISUEO Paragraphs](../isueo/isueo_paragraphs). The Card Deck, Content Card, Image Card and Feature with Large Image Block types are added to that field automatically on sites that have them.
 
@@ -19,4 +22,4 @@ Optional: Simple XML Sitemap. When it's enabled, booklet pages are included in t
 
 ## Uninstalling
 
-Deletes all booklet pages and their paragraphs, then the content type and its fields.
+Deletes all booklet covers and pages and their paragraphs, then both content types and their fields.

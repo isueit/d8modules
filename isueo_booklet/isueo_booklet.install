@@ -28,11 +28,11 @@ function isueo_booklet_install($is_syncing) {
 function isueo_booklet_uninstall($is_syncing) {
   isueo_booklet_handle_permissions(FALSE);
 
-  // Delete booklet pages in small batches.
+  // Delete booklet covers and pages in small batches.
   $node_storage = \Drupal::entityTypeManager()->getStorage('node');
   $nids = $node_storage->getQuery()
     ->accessCheck(FALSE)
-    ->condition('type', 'isueo_booklet')
+    ->condition('type', ['isueo_booklet', 'isueo_booklet_page'], 'IN')
     ->execute();
   foreach (array_chunk($nids, 50) as $chunk) {
     $node_storage->delete($node_storage->loadMultiple($chunk));
@@ -71,7 +71,7 @@ function isueo_booklet_uninstall($is_syncing) {
 
 
 /**
- * Grants or revokes the Content Editor role's booklet permissions.
+ * Grants or revokes the Content Editor role's booklet cover and page permissions.
  *
  * The same permissions newsletter gives for its content type. Some come from
  * optional modules (Quick Node Clone, Override Node Options, View
@@ -79,16 +79,17 @@ function isueo_booklet_uninstall($is_syncing) {
  * so only the ones available on this site are granted.
  */
 function isueo_booklet_handle_permissions(bool $grant_permissions) {
-  $permissions = [
-    'clone isueo_booklet content',
-    'create isueo_booklet content',
-    'delete any isueo_booklet content',
-    'edit any isueo_booklet content',
-    'override isueo_booklet authored on option',
-    'override isueo_booklet published option',
-    'override isueo_booklet sticky option',
-    'view any unpublished isueo_booklet content',
-  ];
+  $permissions = [];
+  foreach (['isueo_booklet', 'isueo_booklet_page'] as $type) {
+    $permissions[] = "clone $type content";
+    $permissions[] = "create $type content";
+    $permissions[] = "delete any $type content";
+    $permissions[] = "edit any $type content";
+    $permissions[] = "override $type authored on option";
+    $permissions[] = "override $type published option";
+    $permissions[] = "override $type sticky option";
+    $permissions[] = "view any unpublished $type content";
+  }
   if ($grant_permissions) {
     $available = \Drupal::service('user.permissions')->getPermissions();
     $permissions = array_values(array_filter($permissions, fn($permission) => isset($available[$permission])));

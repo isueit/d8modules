@@ -3,11 +3,11 @@ status: true
 dependencies:
   config:
     - field.storage.node.field_booklet_weight
-    - node.type.isueo_booklet
-id: node.isueo_booklet.field_booklet_weight
+    - node.type.isueo_booklet_page
+id: node.isueo_booklet_page.field_booklet_weight
 field_name: field_booklet_weight
 entity_type: node
-bundle: isueo_booklet
+bundle: isueo_booklet_page
 label: Weight
 description: ''
 required: false

@@ -2,7 +2,7 @@
 
 /**
  * @file
- * Booklets: multi-page publications built from isueo_booklet pages.
+ * Booklets: a Booklet Cover and its Booklet Pages.
  */
 
 use Drupal\Core\Routing\RouteMatchInterface;
@@ -13,7 +13,7 @@ use Drupal\paragraphs\ParagraphsTypeInterface;
  */
 function isueo_booklet_help($route_name, RouteMatchInterface $route_match) {
   if ($route_name == 'help.page.isueo_booklet') {
-    return '<p>' . t('Publishes multi-page booklets, such as reports and fair books, as accessible web pages. A booklet starts with its cover page; every other page belongs to a booklet and has a parent page.') . '</p>';
+    return '<p>' . t('Publishes multi-page booklets, such as reports and fair books, as accessible web pages. A Booklet Cover starts a booklet; each Booklet Page belongs to a booklet and has a parent (the cover or another page).') . '</p>';
   }
 }
 
@@ -36,7 +36,7 @@ function isueo_booklet_optional_paragraph_types() {
  *   Types to add, or NULL for all optional types that exist.
  */
 function isueo_booklet_allow_optional_paragraph_types(?array $type_ids = NULL) {
-  $field = \Drupal::entityTypeManager()->getStorage('field_config')->load('node.isueo_booklet.field_add_booklet_content');
+  $field = \Drupal::entityTypeManager()->getStorage('field_config')->load('node.isueo_booklet_page.field_add_booklet_content');
   if (!$field) {
     return;
   }
@@ -82,20 +82,18 @@ function isueo_booklet_paragraphs_type_insert(ParagraphsTypeInterface $paragraph
  */
 function isueo_booklet_apply_sitemap_settings(?array $modules = NULL) {
   $settings = [
-    'simple_sitemap' => [
-      'simple_sitemap.bundle_settings.default.node.isueo_booklet' => [
-        'index' => TRUE,
-        'priority' => '0.5',
-        'changefreq' => '',
-        'include_images' => FALSE,
-      ],
-    ],
-    'simple_sitemap_engines' => [
-      'simple_sitemap_engines.bundle_settings.node.isueo_booklet' => [
-        'index_now' => FALSE,
-      ],
-    ],
+    'simple_sitemap' => [],
+    'simple_sitemap_engines' => [],
   ];
+  foreach (['isueo_booklet', 'isueo_booklet_page'] as $bundle) {
+    $settings['simple_sitemap']["simple_sitemap.bundle_settings.default.node.$bundle"] = [
+      'index' => TRUE,
+      'priority' => '0.5',
+      'changefreq' => '',
+      'include_images' => FALSE,
+    ];
+    $settings['simple_sitemap_engines']["simple_sitemap_engines.bundle_settings.node.$bundle"] = ['index_now' => FALSE];
+  }
   $module_handler = \Drupal::moduleHandler();
   $config_factory = \Drupal::configFactory();
   foreach ($settings as $module => $configs) {

@@ -1,0 +1,57 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.node.isueo_booklet_page.field_add_booklet_content
+    - field.field.node.isueo_booklet_page.field_booklet_parent
+    - field.field.node.isueo_booklet_page.field_booklet_root
+    - field.field.node.isueo_booklet_page.field_booklet_weight
+    - node.type.isueo_booklet_page
+  module:
+    - entity_reference_revisions
+    - user
+id: node.isueo_booklet_page.default
+targetEntityType: node
+bundle: isueo_booklet_page
+mode: default
+content:
+  field_add_booklet_content:
+    type: entity_reference_revisions_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+    weight: 112
+    region: content
+  field_booklet_parent:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 102
+    region: content
+  field_booklet_root:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  field_booklet_weight:
+    type: number_integer
+    label: above
+    settings:
+      thousand_separator: ''
+      prefix_suffix: true
+    third_party_settings: {  }
+    weight: 103
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden: {  }
