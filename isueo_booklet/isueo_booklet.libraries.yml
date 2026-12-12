@@ -1,5 +1,0 @@
-cover_picker:
-  version: VERSION
-  css:
-    theme:
-      css/cover-picker.css: {}

@@ -12,7 +12,7 @@ Two content types:
 - **Booklet Page** (`isueo_booklet_page`) holds the content. Each page has a **Booklet** (`field_booklet_root`), a **Parent page** (`field_booklet_parent`, the booklet or another page, so pages can nest) and a **Weight** (`field_booklet_weight`).
   These aren't on the page form: the Add page and Add subpage links set them, and the Booklet outline changes them.
 
-Page content is built from paragraphs in **Add Content** (`field_add_booklet_content`), using the shared types from [ISUEO Paragraphs](../isueo/isueo_paragraphs). The Card Deck, Content Card, Image Card and Feature with Large Image Block types are added to that field automatically on sites that have them.
+Page content is built from paragraphs in **Add Content** (`field_add_booklet_content`), using the shared types from [ISUEO Paragraphs](../isueo/isueo_paragraphs). Card Row and Feature with Large Image Block are added to that field automatically on sites that have them. Cards are only allowed inside a Card Row, so they always come in an approved layout.
 
 ## Requirements
 

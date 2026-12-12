@@ -5,10 +5,8 @@
  * Booklets: a Booklet (its settings and outline) and its Booklet Pages.
  */
 
-use Drupal\Component\Utility\Html;
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Render\Markup;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
 use Drupal\node\NodeInterface;
@@ -27,12 +25,12 @@ function isueo_booklet_help($route_name, RouteMatchInterface $route_match) {
  * Returns the optional paragraph types booklet pages may use.
  *
  * These ship in isueo_paragraphs/config/optional and exist only on sites that
- * have their custom block module and Inline Entity Form, so they can't be in
+ * have their custom block modules and Inline Entity Form, so they can't be in
  * the shipped field config. isueo_booklet_allow_optional_paragraph_types()
- * adds whichever exist.
+ * adds whichever exist. Cards are only allowed inside a Card Row.
  */
 function isueo_booklet_optional_paragraph_types() {
-  return ['card_blocks', 'content_card', 'feature_with_large_image_block', 'image_card'];
+  return ['card_row', 'feature_with_large_image_block'];
 }
 
 /**
@@ -283,25 +281,19 @@ function isueo_booklet_cover_size_warning(array &$form, FormStateInterface $form
 /**
  * Shows each cover style and image fit as a card with a sketch.
  *
- * Sketches are images/cover/{style|fit}-{value}.svg; options without one
- * show text only.
+ * Sketches are images/cover/{style|fit}-{value}.svg.
  */
 function isueo_booklet_cover_picker(array &$form) {
   $path = \Drupal::service('extension.list.module')->getPath('isueo_booklet') . '/images/cover/';
-  $url_generator = \Drupal::service('file_url_generator');
   foreach (['field_booklet_cover_style' => 'style', 'field_booklet_cover_fit' => 'fit'] as $field_name => $prefix) {
-    if (!isset($form[$field_name]['widget']['#options'])) {
-      continue;
-    }
-    foreach ($form[$field_name]['widget']['#options'] as $value => $label) {
-      $file = "$path$prefix-$value.svg";
-      if (file_exists($file)) {
-        $form[$field_name]['widget']['#options'][$value] = Markup::create('<img src="' . $url_generator->generateString($file) . '" alt="" width="60" height="80"><span>' . Html::escape((string) $label) . '</span>');
+    if (isset($form[$field_name]['widget']['#options'])) {
+      $images = [];
+      foreach (array_keys($form[$field_name]['widget']['#options']) as $value) {
+        $images[$value] = "$path$prefix-$value.svg";
       }
+      isueo_paragraphs_option_picker($form[$field_name], $images, 60, 80);
     }
-    $form[$field_name]['#attributes']['class'][] = 'booklet-cover-picker';
   }
-  $form['#attached']['library'][] = 'isueo_booklet/cover_picker';
 }
 
 /**
@@ -364,6 +356,9 @@ function isueo_booklet_outline_form(array &$form, NodeInterface $cover) {
     '#tree' => TRUE,
     '#weight' => 20,
   ];
+  // Field Group attaches its groups after this alter, so place it at process.
+  $form['#process'] ??= [];
+  array_unshift($form['#process'], 'isueo_booklet_outline_tab_process');
   if ($cover->isNew()) {
     $form['booklet_outline']['note'] = ['#markup' => '<p>' . t('Save the booklet, then add its pages here.') . '</p>'];
     return;
@@ -451,6 +446,21 @@ function isueo_booklet_outline_form(array &$form, NodeInterface $cover) {
     $form['#validate'][] = 'isueo_booklet_outline_validate';
     $form['actions']['submit']['#submit'][] = 'isueo_booklet_outline_submit';
   }
+}
+
+/**
+ * Form #process: moves the outline into the "Booklet outline" tab, if any.
+ */
+function isueo_booklet_outline_tab_process(array $form) {
+  if (isset($form['#fieldgroups']['group_booklet_outline'], $form['booklet_outline'])) {
+    $form['#fieldgroups']['group_booklet_outline']->children[] = 'booklet_outline';
+    $form['#group_children']['booklet_outline'] = 'group_booklet_outline';
+    $outline = &$form['booklet_outline'];
+    $outline['help'] = ['#markup' => '<p>' . $outline['#description'] . '</p>', '#weight' => -10];
+    $outline['#type'] = 'container';
+    unset($outline['#title'], $outline['#description'], $outline['#open']);
+  }
+  return $form;
 }
 
 /**

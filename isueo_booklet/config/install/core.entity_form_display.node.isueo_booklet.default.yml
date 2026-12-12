@@ -31,15 +31,15 @@ third_party_settings:
         - field_booklet_toc_depth
       label: Print
       region: content
-      parent_name: ''
-      weight: 3
-      format_type: details
+      parent_name: group_booklet_tabs
+      weight: 1
+      format_type: tab
       format_settings:
         classes: ''
         show_empty_fields: false
         id: ''
         label_as_html: false
-        open: true
+        formatter: closed
         description: "Settings for the booklet's print display."
         required_fields: true
     group_booklet_website:
@@ -47,17 +47,49 @@ third_party_settings:
         - field_booklet_banner
       label: Website
       region: content
-      parent_name: ''
-      weight: 2
-      format_type: details
+      parent_name: group_booklet_tabs
+      weight: 0
+      format_type: tab
       format_settings:
         classes: ''
         show_empty_fields: false
         id: ''
         label_as_html: false
-        open: true
+        formatter: open
         description: "Settings for the booklet's website display."
         required_fields: true
+    group_booklet_tabs:
+      children:
+        - group_booklet_website
+        - group_booklet_print
+        - group_booklet_outline
+      label: Booklet
+      region: content
+      parent_name: ''
+      weight: 2
+      format_type: tabs
+      format_settings:
+        classes: ''
+        show_empty_fields: false
+        id: ''
+        label_as_html: false
+        direction: horizontal
+        width_breakpoint: 640
+    group_booklet_outline:
+      children: {  }
+      label: 'Booklet outline'
+      region: content
+      parent_name: group_booklet_tabs
+      weight: 2
+      format_type: tab
+      format_settings:
+        classes: ''
+        show_empty_fields: false
+        id: ''
+        label_as_html: false
+        formatter: closed
+        description: ''
+        required_fields: false
 id: node.isueo_booklet.default
 targetEntityType: node
 bundle: isueo_booklet
