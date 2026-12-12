@@ -4,3 +4,8 @@ services:
     arguments: ['@entity_type.manager', '@database', '@string_translation']
     tags:
       - { name: module_install.uninstall_validator }
+  isueo_paragraphs.block_content_dependency:
+    class: Drupal\isueo_paragraphs\EventSubscriber\BlockContentDependencySubscriber
+    arguments: ['@entity_type.manager', '@entity_field.manager']
+    tags:
+      - { name: event_subscriber }

@@ -28,6 +28,9 @@ function isueo_paragraphs_uninstall($is_syncing) {
   if (!$is_syncing) {
     $field_names = [
       'field_card_block',
+      'field_card_row_cards',
+      'field_card_row_layout',
+      'field_card_row_side',
       'field_content_card',
       'field_create_content_body',
       'field_create_content_title',
@@ -65,5 +68,16 @@ function isueo_paragraphs_uninstall($is_syncing) {
  * module it belongs to.
  */
 function isueo_paragraphs_update_10001() {
+  return isueo_paragraphs_sync_shipped_config();
+}
+
+/**
+ * Add the Card Row paragraph type, and show the card paragraphs' cards.
+ *
+ * Card Row is in config/optional and needs the Card Deck, Content Card and
+ * Image Card paragraph types, so it's only added on sites that have them.
+ */
+function isueo_paragraphs_update_10002() {
+  isueo_paragraphs_card_displays_render_blocks();
   return isueo_paragraphs_sync_shipped_config();
 }

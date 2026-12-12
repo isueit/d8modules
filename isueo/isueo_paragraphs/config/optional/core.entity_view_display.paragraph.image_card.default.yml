@@ -4,16 +4,19 @@ dependencies:
   config:
     - field.field.paragraph.image_card.field_image_card
     - paragraphs.paragraphs_type.image_card
+  module:
+    - isueo_paragraphs
 id: paragraph.image_card.default
 targetEntityType: paragraph
 bundle: image_card
 mode: default
 content:
   field_image_card:
-    type: entity_reference_label
-    label: above
+    type: isueo_block_content_block
+    label: hidden
     settings:
-      link: true
+      view_mode: default
+      link: false
     third_party_settings: {  }
     weight: 0
     region: content

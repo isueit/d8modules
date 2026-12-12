@@ -1,0 +1,32 @@
+/* Card Row paragraph: three cards, or one card beside content. */
+.card-row {
+  display: grid;
+  gap: 1.5rem;
+  margin-block: 1.5rem;
+  align-items: start;
+}
+.card-row--three-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.card-row--card-left {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.card-row--card-right {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.card-row__card > * {
+  margin-top: 0;
+}
+
+/* Phones: one column, in reading order. */
+@media (max-width: 47.99em) {
+  .card-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .card-row {
+    break-inside: avoid;
+  }
+}

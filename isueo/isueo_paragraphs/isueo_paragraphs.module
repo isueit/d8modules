@@ -22,6 +22,10 @@ function isueo_paragraphs_theme($existing, $type, $theme, $path) {
       'template' => 'paragraph--featured-content',
       'base hook' => 'paragraph',
     ],
+    'paragraph__card_row' => [
+      'template' => 'paragraph--card-row',
+      'base hook' => 'paragraph',
+    ],
     'field__paragraph__field_section_heading' => [
       'template' => 'field--paragraph--field-section-heading',
       'base hook' => 'field',
@@ -108,6 +112,7 @@ function isueo_paragraphs_slug($text) {
 function isueo_paragraphs_types() {
   return [
     'card_blocks',
+    'card_row',
     'content_card',
     'create_content',
     'embed_content',
@@ -161,9 +166,14 @@ function isueo_paragraphs_featured_image_url($value, $absolute = FALSE) {
 /**
  * Implements hook_field_widget_single_element_form_alter().
  *
- * Shows a preview of each banner on the Image paragraph's radio buttons.
+ * Shows a preview of each banner on the Image paragraph's radio buttons, and
+ * sets up the Card Row form.
  */
 function isueo_paragraphs_field_widget_single_element_form_alter(array &$element, \Drupal\Core\Form\FormStateInterface $form_state, array $context) {
+  if (($element['#paragraph_type'] ?? NULL) === 'card_row') {
+    isueo_paragraphs_card_row_form($element);
+    return;
+  }
   if (($element['#paragraph_type'] ?? NULL) !== 'featured_image' || !isset($element['subform']['field_newsletter_featured_image']['widget']['#options'])) {
     return;
   }
@@ -182,6 +192,80 @@ function isueo_paragraphs_field_widget_single_element_form_alter(array &$element
     }
   }
   $widget['#attached']['library'][] = 'isueo_paragraphs/featured_image_widget';
+}
+
+/**
+ * Sets up a Card Row's form: layout sketches, and side content only for the
+ * side layouts.
+ */
+function isueo_paragraphs_card_row_form(array &$element) {
+  $subform = &$element['subform'];
+  if (isset($subform['field_card_row_layout'])) {
+    $path = \Drupal::service('extension.list.module')->getPath('isueo_paragraphs') . '/images/card-row/';
+    $images = [];
+    foreach (['three_cards', 'card_left', 'card_right'] as $value) {
+      $images[$value] = "$path$value.svg";
+    }
+    isueo_paragraphs_option_picker($subform['field_card_row_layout'], $images, 96, 60);
+  }
+  if (isset($subform['field_card_row_side'], $subform['#parents'])) {
+    $parents = $subform['#parents'];
+    $name = array_shift($parents) . '[' . implode('][', array_merge($parents, ['field_card_row_layout'])) . ']';
+    $subform['field_card_row_side']['#states']['visible'] = [
+      ':input[name="' . $name . '"]' => [['value' => 'card_left'], ['value' => 'card_right']],
+    ];
+  }
+}
+
+/**
+ * Implements hook_entity_bundle_field_info_alter().
+ */
+function isueo_paragraphs_entity_bundle_field_info_alter(&$fields, \Drupal\Core\Entity\EntityTypeInterface $entity_type, $bundle) {
+  if ($entity_type->id() === 'paragraph' && $bundle === 'card_row') {
+    foreach (['field_card_row_cards', 'field_card_row_side'] as $field_name) {
+      if (isset($fields[$field_name])) {
+        $fields[$field_name]->addConstraint('IsueoCardRowLayout');
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_presave() for paragraph.
+ *
+ * Three cards has no side content, so drop any left from another layout.
+ */
+function isueo_paragraphs_paragraph_presave(\Drupal\paragraphs\ParagraphInterface $paragraph) {
+  if ($paragraph->bundle() === 'card_row' && $paragraph->get('field_card_row_layout')->value === 'three_cards' && !$paragraph->get('field_card_row_side')->isEmpty()) {
+    $paragraph->set('field_card_row_side', []);
+  }
+}
+
+/**
+ * Shows a radio field's options as cards with a sketch.
+ *
+ * @param array $element
+ *   The field's form element (with 'widget'), from an options_buttons widget.
+ * @param string[] $images
+ *   Sketch paths relative to the Drupal root, keyed by option value. Options
+ *   without one show text only.
+ * @param int $width
+ *   Sketch width in px.
+ * @param int $height
+ *   Sketch height in px.
+ */
+function isueo_paragraphs_option_picker(array &$element, array $images, $width, $height) {
+  if (!isset($element['widget']['#options'])) {
+    return;
+  }
+  $url_generator = \Drupal::service('file_url_generator');
+  foreach ($element['widget']['#options'] as $value => $label) {
+    if (isset($images[$value]) && file_exists(DRUPAL_ROOT . '/' . $images[$value])) {
+      $element['widget']['#options'][$value] = \Drupal\Core\Render\Markup::create('<img src="' . $url_generator->generateString($images[$value]) . '" alt="" width="' . (int) $width . '" height="' . (int) $height . '"><span>' . \Drupal\Component\Utility\Html::escape((string) $label) . '</span>');
+    }
+  }
+  $element['#attributes']['class'][] = 'isueo-option-picker';
+  $element['#attached']['library'][] = 'isueo_paragraphs/option_picker';
 }
 
 /**
@@ -252,6 +336,27 @@ function isueo_paragraphs_delete_type_icons(array $type_ids) {
     $file_usage->delete($file, 'paragraphs', 'paragraphs_type', $type->id(), 0);
     if (!$file_usage->listUsage($file)) {
       $file->delete();
+    }
+  }
+}
+
+/**
+ * Shows the card paragraphs' cards, styled as blocks.
+ *
+ * The first shipped displays showed only the block's name.
+ */
+function isueo_paragraphs_card_displays_render_blocks() {
+  $storage = \Drupal::entityTypeManager()->getStorage('entity_view_display');
+  $fields = ['card_blocks' => 'field_card_block', 'content_card' => 'field_content_card', 'image_card' => 'field_image_card'];
+  foreach ($fields as $type => $field_name) {
+    $display = $storage->load("paragraph.$type.default");
+    $component = $display?->getComponent($field_name);
+    if ($component && in_array($component['type'], ['entity_reference_label', 'entity_reference_entity_view'], TRUE)) {
+      $display->setComponent($field_name, [
+        'type' => 'isueo_block_content_block',
+        'label' => 'hidden',
+        'settings' => ['view_mode' => 'default', 'link' => FALSE],
+      ] + $component)->save();
     }
   }
 }

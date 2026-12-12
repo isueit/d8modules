@@ -26,6 +26,20 @@ These embed a custom block. Each is added only on sites that have its block type
 
 When a site installs one of those modules later, Drupal adds the matching paragraph type automatically.
 
+The card types show their block through the block template (the **Rendered as a block** formatter), so a card looks the same as one placed with Layout Builder. Inline Entity Form saves these blocks as non-reusable, so this module also gives each block the view access of the paragraph that holds it.
+
+### Card Row (config/optional)
+
+**Card Row** (`card_row`) shows cards in an approved layout. The editor picks a **Layout** (`field_card_row_layout`), adds **Cards** (`field_card_row_cards`: Card Deck, Content Card or Image Card) and, for the side layouts, **Content beside the card** (`field_card_row_side`: one Create Content paragraph).
+
+| Layout | Cards | Content beside the card |
+| --- | --- | --- |
+| Three cards | 3 | none (dropped on save) |
+| Card on the left | 1 | required |
+| Card on the right | 1 | required (comes first on phones) |
+
+Saving checks these counts. On phones the row stacks into one column; in print it's kept on one page. Card Row is added only on sites that have all three card types.
+
 Some field names still say "newsletter" because renaming a field means migrating its data; the names don't limit where the types can be used.
 
 Also provides the Block, Content, Headers, Staff, Events and Featured paragraph categories (Paragraphs Editor Enhancements) and the `entity_references` view used by the Staff Information selector.

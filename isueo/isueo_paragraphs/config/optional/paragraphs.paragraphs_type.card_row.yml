@@ -1,0 +1,24 @@
+langcode: en
+status: true
+dependencies:
+  content:
+    - 'file:file:1f37b64e-c3df-4aa9-a01e-d812d5d1e8a7'
+  module:
+    - paragraphs_ee
+  enforced:
+    config:
+      - paragraphs.paragraphs_type.card_blocks
+      - paragraphs.paragraphs_type.content_card
+      - paragraphs.paragraphs_type.image_card
+    module:
+      - isueo_paragraphs
+third_party_settings:
+  paragraphs_ee:
+    paragraphs_categories:
+      block: block
+id: card_row
+label: 'Card Row'
+icon_uuid: 1f37b64e-c3df-4aa9-a01e-d812d5d1e8a7
+icon_default: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAB4CAIAAAArJ2pIAAAEyElEQVR4nOzdz05jZRzG8ZdO2xmKiGWkRYNTTE1EJi5MqIuyABaMbN249QK8Ay/AO3Dlzrh3Y2IcJSksmiATE2PAkYAF4x/+ZEqAtEwLM/UHTSaTMi2nfXpoyXw/Ic0pPTl9Dnnyvqen5TRYqVScc+vr69lsdn9/v1wuO6C+cDgcjUYnJyeTyaTd7bECLS0tLS4uOqAZ09PTqVQqmMvlrD19fX1TU1Ojo6O24ID6CoXC5ubmwsJCJpOJxWI30un0wcHB3Nzc+Pi4jU4OaMhKYr3p7+9fW1srFovBvb09+211PgM8SiQSdru7uxu0EtlSKBRygGe9vb3ufDoLOEBAgSChQJBQIEgoECQUCBIKBAkFgoQCQRL0vupvf/43/8sf2/nDx+VT1zm3wsHhwVdnJ8bujg43WI20LfCY9nleC7Syuf3NT8vvJkaSd0Zuhjv5vkepfLK3f/j1/Z8/vffheJ39JG1rvKSt4bVAPz54+N7bd94cirpOsz/xSPx2IBC4/+BhvZ0kbWu8pK3h9Rjo30cHQ9F+1zUszO7+Ub1HSatonLaG1xGofPIkFGzigMlvFqZYOqn3KGkVjdPW4FUYJBQIEgoECQWChAJBQoEgoUCQUCBIKBAkFAgSCgQJBYKEAkFCgSChQJBQIEgoECQUCBIKBAkFgoQCQUKBIKFAkFAgSCgQJBQIEgoECQWChAJB0kSBTk47efGsGpeGIW3LmgrTRIH2PF8z5gpcGoa0LWsqTBMF+j331xvRvnCww7OeBbAYFqbxaqRtgce0z2viukal8un7iddddyhddjFK0rasVPZnCgMuokCQUCBIKBAkFAgSCgQJBYJEur71o29/+PuLLx+vb7l2u/VOYuTzz25//JFrH9JWtTetNAL5tIfGNmsbd21F2qr2ppVGIJ/20KeNk9aPjXMMBIlUIJtNnW/avnHS+rFxqUB2LObTflYP9FxbkbaqvWmlYyA7km/vSw9fkdYPHANBQoEgoUCQUCBIKBAkFAgSCgSJdB5oZ2dnY2OjWCw6P0UikWQyGY/HnYa0F+lppRHoCvbQ2FPYEzkZaS/S0zKFQSIVyEY/GwOdz6rDrJOR9iI9rXQMFD/nrgnS+oEpDBIKBAkFgoQCQUKBIOmiM9HtOodbD2n9SNtFZ6LbdQ63HtI6HzCFQdJFZ6LbdQ63HtI6H3AmuktxJhovhbMRqKenxwEtYQSChAJBQoEgoUCQUCBIKBAkFAgSCgQJBYKEAkHitUCRmyG73c53xTczVmNUI70QaVt2adoaXgsUi/bb7fdLqzud/nZP20OL8SzSC5G2NV7S1vD6cY7ZibGvvsv+uvGP/bjucC81Vu8h0ooapK1xY3Z21t6NT6fTjdeLvfbKW7Fo/rBwXDp58vSp65zemyFL8snMB+OJ4XrrkLY1XtI+k81mXVMfKLs7Omw/7pog7dXgVRgkFAgSCgQJBYKEAkFCgSChQJBQIEgoECSBSCRSqVTK5bIDPDs+Pnbn/3IfGBoasqVcLucAz7a2zr73OR6PB1KplC3Nz8+vrq5ewaXRcd0VCoWVlRUrjC1beXps/lpeXs5kMg5oxszMzMTExFmB7E4+n7ca2UR2dNQVn4tD1xoYGEgkEjb2DA4O2t3/AQAA//8IEwSuAAAABklEQVQDAK3Ni7yKtBGCAAAAAElFTkSuQmCC'
+description: 'Cards in an approved layout: three cards, or one card beside content.'
+behavior_plugins: {  }
