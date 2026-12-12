@@ -19,3 +19,14 @@ function isueo_helpers_modules_installed($modules) {
   }
 }
 
+
+
+/**
+ * Implements hook_library_info_alter().
+ */
+function isueo_helpers_library_info_alter(&$libraries, $extension) {
+  // Keep the theme's CKEditor 5 stylesheets inside the editor content.
+  if ($extension === 'ckeditor5' && isset($libraries['internal.drupal.ckeditor5.stylesheets'])) {
+    \Drupal\isueo_helpers\ISUEOHelpers\EditorStylesheets::alterLibrary($libraries['internal.drupal.ckeditor5.stylesheets']);
+  }
+}
