@@ -1,0 +1,36 @@
+<?php
+
+use Drupal\field\Entity\FieldConfig;
+use Drupal\filter\Entity\FilterFormat;
+
+/**
+ * Implements hook_install().
+ */
+function image_bean_cards_install() {
+  image_bean_cards_limit_title_format();
+}
+
+/**
+ * Hide the text format picker and help on the card title.
+ */
+function image_bean_cards_update_10001() {
+  image_bean_cards_limit_title_format();
+  $display = \Drupal::entityTypeManager()->getStorage('entity_form_display')->load('block_content.image_card.default');
+  $component = $display ? $display->getComponent('field_image_card_title') : NULL;
+  if ($component) {
+    $component['third_party_settings']['allowed_formats'] = ['hide_help' => '1', 'hide_guidelines' => '1'];
+    $display->setComponent('field_image_card_title', $component)->save();
+  }
+}
+
+/**
+ * Limits the card title to WYSIWYG, the format existing titles use.
+ *
+ * Plain text would wrap the title in an extra <p>.
+ */
+function image_bean_cards_limit_title_format() {
+  $field = FieldConfig::loadByName('block_content', 'image_card', 'field_image_card_title');
+  if ($field && FilterFormat::load('wysiwyg')) {
+    $field->setSetting('allowed_formats', ['wysiwyg'])->save();
+  }
+}

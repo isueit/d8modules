@@ -65,8 +65,8 @@ content:
       placeholder: 'Title for block, will be displayed to user'
     third_party_settings:
       allowed_formats:
-        hide_help: '0'
-        hide_guidelines: '0'
+        hide_help: '1'
+        hide_guidelines: '1'
   field_image_card_url:
     type: link_default
     weight: 4
