@@ -8,8 +8,8 @@ id: node.isueo_booklet.field_booklet_toc
 field_name: field_booklet_toc
 entity_type: node
 bundle: isueo_booklet
-label: 'Table of Contents'
-description: 'Automatically generate a table of contents for the printed output.'
+label: 'Print a table of contents'
+description: 'Indicate if the table of contents should be included in the printed booklet. This does not affect the website navigation of the book.'
 required: false
 translatable: false
 default_value:

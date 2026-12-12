@@ -25,9 +25,9 @@ third_party_settings:
     unpublish_enable: true
     unpublish_required: false
     unpublish_revision: false
-name: 'Booklet Cover'
+name: Booklet
 type: isueo_booklet
-description: null
+description: 'The parent of a booklet -- contains the booklet settings and cover options.'
 help: null
 new_revision: true
 preview_mode: 1

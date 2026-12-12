@@ -2,6 +2,7 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.node.isueo_booklet.field_booklet_banner
     - field.field.node.isueo_booklet.field_booklet_cover_designed
     - field.field.node.isueo_booklet.field_booklet_cover_fit
     - field.field.node.isueo_booklet.field_booklet_cover_image
@@ -20,6 +21,15 @@ targetEntityType: node
 bundle: isueo_booklet
 mode: default
 content:
+  field_booklet_banner:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 101
+    region: content
   field_booklet_cover_designed:
     type: entity_reference_entity_view
     label: above

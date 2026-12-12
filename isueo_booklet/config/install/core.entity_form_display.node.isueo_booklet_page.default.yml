@@ -16,24 +16,6 @@ dependencies:
     - path
 third_party_settings:
   field_group:
-    group_booklet_position:
-      children:
-        - field_booklet_root
-        - field_booklet_parent
-      label: 'Booklet and position'
-      region: content
-      parent_name: ''
-      weight: 1
-      format_type: details_sidebar
-      format_settings:
-        classes: ''
-        show_empty_fields: false
-        id: ''
-        label_as_html: false
-        open: false
-        description: ''
-        required_fields: true
-        weight: 0
     group_booklet_content:
       children:
         - field_add_booklet_content
@@ -95,18 +77,6 @@ content:
           dialog_style: tiles
           drag_drop: true
           sidebar_disabled: true
-  field_booklet_parent:
-    type: options_select
-    weight: 5
-    region: content
-    settings: {  }
-    third_party_settings: {  }
-  field_booklet_root:
-    type: options_select
-    weight: 4
-    region: content
-    settings: {  }
-    third_party_settings: {  }
   path:
     type: path
     weight: 8
@@ -159,6 +129,8 @@ content:
     settings: {  }
     third_party_settings: {  }
 hidden:
+  field_booklet_parent: true
+  field_booklet_root: true
   field_booklet_weight: true
   promote: true
   publish_on: true

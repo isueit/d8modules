@@ -10,7 +10,7 @@ field_name: field_booklet_parent
 entity_type: node
 bundle: isueo_booklet_page
 label: 'Parent page'
-description: 'The page this one sits under. Choose the cover for a main section. Choose another page to make this a subpage.'
+description: 'The page this one sits under. Choose the booklet for a main page, or another page to make this a subpage.'
 required: true
 translatable: false
 default_value: {  }

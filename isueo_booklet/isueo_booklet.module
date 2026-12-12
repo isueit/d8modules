@@ -2,17 +2,15 @@
 
 /**
  * @file
- * Booklets: a Booklet Cover and its Booklet Pages.
+ * Booklets: a Booklet (its settings and outline) and its Booklet Pages.
  */
 
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Menu\MenuLinkDefault;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
-use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
 use Drupal\paragraphs\ParagraphsTypeInterface;
 
@@ -21,7 +19,7 @@ use Drupal\paragraphs\ParagraphsTypeInterface;
  */
 function isueo_booklet_help($route_name, RouteMatchInterface $route_match) {
   if ($route_name == 'help.page.isueo_booklet') {
-    return '<p>' . t('Publishes multi-page booklets, such as reports and fair books, as accessible web pages. A Booklet Cover starts a booklet; each Booklet Page belongs to a booklet and has a parent (the cover or another page).') . '</p>';
+    return '<p>' . t('Publishes multi-page booklets, such as reports and fair books, as accessible web pages. A Booklet holds the settings for the whole booklet, on the website and in print; each Booklet Page belongs to a booklet and has a parent (the booklet or another page).') . '</p>';
   }
 }
 
@@ -130,19 +128,10 @@ function isueo_booklet_modules_installed($modules, $is_syncing) {
 /**
  * Implements hook_menu_links_discovered_alter().
  *
- * Shows the cover as "Booklet" and drops Booklet Page, which is added from
- * its booklet.
+ * Pages are added from their booklet, so drop "Add content > Booklet Page".
  */
 function isueo_booklet_menu_links_discovered_alter(array &$links) {
-  $add = 'admin_toolbar_tools.extra_links:node.add';
-  unset($links["$add.isueo_booklet_page"]);
-  if (isset($links["$add.isueo_booklet"])) {
-    // Admin Toolbar's link class shows the type label; the default uses ours.
-    $type = NodeType::load('isueo_booklet');
-    $links["$add.isueo_booklet"]['class'] = MenuLinkDefault::class;
-    $links["$add.isueo_booklet"]['title'] = 'Booklet';
-    $links["$add.isueo_booklet"]['description'] = $type?->getDescription() ?? '';
-  }
+  unset($links['admin_toolbar_tools.extra_links:node.add.isueo_booklet_page']);
 }
 
 /**
@@ -202,24 +191,15 @@ function isueo_booklet_node_prepare_form(NodeInterface $node, $operation, FormSt
  */
 function isueo_booklet_form_node_form_alter(&$form, FormStateInterface $form_state) {
   $node = $form_state->getFormObject()->getEntity();
-  if ($node->bundle() === 'isueo_booklet') {
-    isueo_booklet_cover_style_states($form);
-    isueo_booklet_outline_form($form, $node);
+  if ($node->bundle() !== 'isueo_booklet') {
     return;
   }
-  if ($node->bundle() !== 'isueo_booklet_page' || !isset($form['field_booklet_parent']['widget']['#options'])) {
-    return;
-  }
-  // The booklet comes from the link and can't be changed here.
-  $form['field_booklet_root']['#disabled'] = TRUE;
-
-  $cover = $node->get('field_booklet_root')->entity;
-  if (!$cover) {
-    return;
-  }
-  $options = &$form['field_booklet_parent']['widget']['#options'];
-  // Replaces the per-bundle groups with this booklet's outline.
-  $options = array_intersect_key($options, ['_none' => TRUE]) + [$cover->id() => $cover->label()] + isueo_booklet_outline_options($cover, $node->id());
+  $form['booklet_intro'] = [
+    '#markup' => '<p>' . t('These settings apply to the whole booklet, on the website and in print. Add and arrange its pages in the Booklet outline.') . '</p>',
+    '#weight' => -100,
+  ];
+  isueo_booklet_cover_style_states($form);
+  isueo_booklet_outline_form($form, $node);
 }
 
 /**
@@ -231,7 +211,7 @@ function isueo_booklet_cover_style_fields() {
     'field_booklet_cover_fit' => ['image'],
     'field_booklet_cover_designed' => ['designed'],
     'field_booklet_cover_mosaic' => ['mosaic'],
-    'field_booklet_cover_logos' => ['image', 'mosaic', 'text'],
+    'field_booklet_cover_logos' => ['image', 'mosaic', 'text', 'none'],
   ];
 }
 
@@ -248,52 +228,55 @@ function isueo_booklet_cover_style_states(array &$form) {
       $form[$field_name]['#states']['visible'] = [$style => array_map(fn($value) => ['value' => $value], $styles)];
     }
   }
+  if (isset($form['field_booklet_toc_depth'])) {
+    $form['field_booklet_toc_depth']['#states']['visible'] = [':input[name="field_booklet_toc[value]"]' => ['checked' => TRUE]];
+  }
   $form['#validate'][] = 'isueo_booklet_cover_style_validate';
   $form['actions']['submit']['#submit'][] = 'isueo_booklet_cover_size_warning';
   isueo_booklet_cover_picker($form);
 }
 
 /**
- * Form submission: warns when the cover image is small for print.
+ * Form submission: warns when the banner or cover image looks too small.
  *
- * Sizes match the Image Fit and Designed Cover field descriptions.
+ * Sizes match the Website Banner, Image Fit and Designed Cover descriptions.
  */
 function isueo_booklet_cover_size_warning(array &$form, FormStateInterface $form_state) {
   $cover = $form_state->getFormObject()->getEntity();
   $style = $cover->get('field_booklet_cover_style')->value;
   $fit = $cover->get('field_booklet_cover_fit')->value;
+
+  // [field, use, min width, min height]; NULL width means longest side.
+  $checks = [['field_booklet_banner', t('the website banner'), 2400, 400]];
   if ($style === 'designed') {
-    [$field_name, $label, $min_width, $min_height] = ['field_booklet_cover_designed', t('Designed image'), 2550, 3300];
+    $checks[] = ['field_booklet_cover_designed', t('a Designed image cover'), 2550, 3300];
   }
-  elseif ($style === 'image' && $fit === 'fill') {
-    [$field_name, $label, $min_width, $min_height] = ['field_booklet_cover_image', t('Fill the cover'), 2550, 3300];
-  }
-  elseif ($style === 'image' && $fit === 'banner') {
-    [$field_name, $label, $min_width, $min_height] = ['field_booklet_cover_image', t('Banner across the top'), 2550, 1275];
-  }
-  elseif ($style === 'image' && $fit === 'fit') {
-    [$field_name, $label, $min_width, $min_height] = ['field_booklet_cover_image', t('Show the whole image'), NULL, NULL];
-  }
-  else {
-    return;
+  elseif ($style === 'image') {
+    $checks[] = match ($fit) {
+      'fill' => ['field_booklet_cover_image', t('Fill the cover'), 2550, 3300],
+      'half' => ['field_booklet_cover_image', t('Half-page image'), 2550, 1275],
+      default => ['field_booklet_cover_image', t('Show the whole image'), NULL, 2400],
+    };
   }
 
-  $media = $cover->get($field_name)->entity;
-  $source_field = $media?->getSource()->getConfiguration()['source_field'] ?? NULL;
-  $image = $source_field && $media->hasField($source_field) ? $media->get($source_field)->first() : NULL;
-  if (!$image || !$image->width || !$image->height) {
-    return;
-  }
-  $width = (int) $image->width;
-  $height = (int) $image->height;
-  $too_small = $min_width === NULL ? max($width, $height) < 2400 : ($width < $min_width || $height < $min_height);
-  if ($too_small) {
-    \Drupal::messenger()->addWarning(t('The cover image is @width × @height px, so it may look blurry in print. For %fit, use at least @size.', [
-      '@width' => $width,
-      '@height' => $height,
-      '%fit' => $label,
-      '@size' => $min_width === NULL ? t('2400 px on the longest side') : "$min_width × $min_height px",
-    ]));
+  foreach ($checks as [$field_name, $use, $min_width, $min_height]) {
+    $media = $cover->get($field_name)->entity;
+    $source_field = $media?->getSource()->getConfiguration()['source_field'] ?? NULL;
+    $image = $source_field && $media->hasField($source_field) ? $media->get($source_field)->first() : NULL;
+    if (!$image || !$image->width || !$image->height) {
+      continue;
+    }
+    $width = (int) $image->width;
+    $height = (int) $image->height;
+    $too_small = $min_width === NULL ? max($width, $height) < $min_height : ($width < $min_width || $height < $min_height);
+    if ($too_small) {
+      \Drupal::messenger()->addWarning(t('The image for %use is @width px wide and @height px tall, so it may look blurry. Use one at least @size.', [
+        '%use' => $use,
+        '@width' => $width,
+        '@height' => $height,
+        '@size' => $min_width === NULL ? t('@min px on the longest side', ['@min' => $min_height]) : t('@min_width px wide and @min_height px tall', ['@min_width' => $min_width, '@min_height' => $min_height]),
+      ]));
+    }
   }
 }
 
@@ -370,37 +353,13 @@ function isueo_booklet_outline(NodeInterface $cover) {
 }
 
 /**
- * Returns a booklet's pages as indented select options, in outline order.
- *
- * @param \Drupal\node\NodeInterface $cover
- *   The booklet cover.
- * @param int|string|null $exclude
- *   A page to leave out, with its subpages.
- */
-function isueo_booklet_outline_options(NodeInterface $cover, $exclude = NULL) {
-  $options = [];
-  $skip_below = NULL;
-  foreach (isueo_booklet_outline($cover) as $id => $item) {
-    if ($skip_below !== NULL && $item['depth'] > $skip_below) {
-      continue;
-    }
-    $skip_below = NULL;
-    if ($id == $exclude) {
-      $skip_below = $item['depth'];
-      continue;
-    }
-    $options[$id] = str_repeat('-- ', $item['depth']) . $item['page']->label();
-  }
-  return $options;
-}
-
-/**
  * Adds the drag-and-drop page outline to the cover form.
  */
 function isueo_booklet_outline_form(array &$form, NodeInterface $cover) {
   $form['booklet_outline'] = [
     '#type' => 'details',
     '#title' => t('Booklet outline'),
+    '#description' => t('Drag and drop the booklet pages into the correct order and hierarchy. This is used in the website navigation and printed table of contents.'),
     '#open' => TRUE,
     '#tree' => TRUE,
     '#weight' => 20,

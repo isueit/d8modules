@@ -9,7 +9,7 @@ field_name: field_booklet_subtitle
 entity_type: node
 bundle: isueo_booklet
 label: Subtitle
-description: 'Optional line under the title on the cover.'
+description: 'Optional line under the title.'
 required: false
 translatable: false
 default_value: {  }

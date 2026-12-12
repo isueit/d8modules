@@ -17,8 +17,8 @@ settings:
       value: fill
       label: 'Fill the cover'
     -
-      value: banner
-      label: 'Banner across the top'
+      value: half
+      label: 'Half-page image'
   allowed_values_function: ''
 module: options
 locked: false

@@ -50,6 +50,7 @@ function isueo_booklet_uninstall($is_syncing) {
   if (!$is_syncing) {
     $field_names = [
       'field_add_booklet_content',
+      'field_booklet_banner',
       'field_booklet_cover_designed',
       'field_booklet_cover_fit',
       'field_booklet_cover_image',

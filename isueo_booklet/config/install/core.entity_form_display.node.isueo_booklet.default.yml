@@ -2,6 +2,7 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.node.isueo_booklet.field_booklet_banner
     - field.field.node.isueo_booklet.field_booklet_cover_designed
     - field.field.node.isueo_booklet.field_booklet_cover_fit
     - field.field.node.isueo_booklet.field_booklet_cover_image
@@ -18,10 +19,9 @@ dependencies:
     - path
 third_party_settings:
   field_group:
-    group_booklet_cover:
+    group_booklet_print:
       children:
         - field_booklet_cover_style
-        - field_booklet_subtitle
         - field_booklet_cover_image
         - field_booklet_cover_fit
         - field_booklet_cover_designed
@@ -29,10 +29,10 @@ third_party_settings:
         - field_booklet_cover_logos
         - field_booklet_toc
         - field_booklet_toc_depth
-      label: 'Cover and table of contents'
+      label: Print
       region: content
       parent_name: ''
-      weight: 1
+      weight: 3
       format_type: details
       format_settings:
         classes: ''
@@ -40,7 +40,23 @@ third_party_settings:
         id: ''
         label_as_html: false
         open: true
-        description: ''
+        description: "Settings for the booklet's print display."
+        required_fields: true
+    group_booklet_website:
+      children:
+        - field_booklet_banner
+      label: Website
+      region: content
+      parent_name: ''
+      weight: 2
+      format_type: details
+      format_settings:
+        classes: ''
+        show_empty_fields: false
+        id: ''
+        label_as_html: false
+        open: true
+        description: "Settings for the booklet's website display."
         required_fields: true
 id: node.isueo_booklet.default
 targetEntityType: node
@@ -52,6 +68,13 @@ content:
     weight: 6
     region: content
     settings: {  }
+    third_party_settings: {  }
+  field_booklet_banner:
+    type: media_library_widget
+    weight: 0
+    region: content
+    settings:
+      media_types: {  }
     third_party_settings: {  }
   field_booklet_cover_designed:
     type: media_library_widget
@@ -95,7 +118,7 @@ content:
     third_party_settings: {  }
   field_booklet_subtitle:
     type: string_textfield
-    weight: 10
+    weight: 1
     region: content
     settings:
       size: 60

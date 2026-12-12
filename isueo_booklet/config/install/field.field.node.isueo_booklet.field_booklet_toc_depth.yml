@@ -11,7 +11,7 @@ field_name: field_booklet_toc_depth
 entity_type: node
 bundle: isueo_booklet
 label: 'Table of contents depth'
-description: 'The table of contents is used as the navigation on the website and in the printed output of the booklet.'
+description: 'Number of heading/page levels the table of contents will list.'
 required: false
 translatable: false
 default_value:

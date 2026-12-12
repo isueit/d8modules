@@ -1,0 +1,28 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_booklet_banner
+    - media.type.image
+    - node.type.isueo_booklet
+id: node.isueo_booklet.field_booklet_banner
+field_name: field_booklet_banner
+entity_type: node
+bundle: isueo_booklet
+label: 'Website Banner'
+description: "Shows edge to edge across the top of the booklet's web pages.<br>Recommended image size: 2400px wide and 400 px tall<br>Keep the subject near the middle; the edges are trimmed to fit different screens. Leave empty for a title bar with no image."
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

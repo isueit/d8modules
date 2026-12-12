@@ -6,9 +6,11 @@ Publishes multi-page booklets (RHRA action plans, First Impressions reports, 4-H
 
 Two content types:
 
-- **Booklet Cover** (`isueo_booklet`) starts a booklet: title, subtitle, cover style and images, partner logos, and table of contents settings.
-  Cover styles: Image (with an Image Fit: show the whole image, fill the cover, or a banner across the top), Photo Mosaic, Designed image (a finished cover as one image; its alt text must include every word on it), Text only and No cover. The form shows only the fields the chosen style uses.
-- **Booklet Page** (`isueo_booklet_page`) holds the content. Each page has a **Booklet** (`field_booklet_root`, the cover), a **Parent page** (`field_booklet_parent`, the cover or another page, so pages can nest) and a **Weight** (`field_booklet_weight`).
+- **Booklet** (`isueo_booklet`) holds the settings for the whole booklet, on the website and in print: title, subtitle, website banner, print cover, partner logos and table of contents.
+  The form groups settings into **Website** (an edge-to-edge banner for the booklet's web page), **Print** (the printed cover and table of contents) and **Booklet outline** (page order for the website's sidebar navigation and the printed booklet). Title and subtitle are used by both.
+  Print cover styles: Image (with an Image Fit: show the whole image, fill the cover, or a half-page image), Photo Mosaic, Designed image (a finished cover as one image; its alt text must include every word on it), Text only and No cover. The form shows only the fields the chosen style uses.
+- **Booklet Page** (`isueo_booklet_page`) holds the content. Each page has a **Booklet** (`field_booklet_root`), a **Parent page** (`field_booklet_parent`, the booklet or another page, so pages can nest) and a **Weight** (`field_booklet_weight`).
+  These aren't on the page form: the Add page and Add subpage links set them, and the Booklet outline changes them.
 
 Page content is built from paragraphs in **Add Content** (`field_add_booklet_content`), using the shared types from [ISUEO Paragraphs](../isueo/isueo_paragraphs). The Card Deck, Content Card, Image Card and Feature with Large Image Block types are added to that field automatically on sites that have them.
 
@@ -23,4 +25,4 @@ Optional: Simple XML Sitemap. When it's enabled, booklet pages are included in t
 
 ## Uninstalling
 
-Deletes all booklet covers and pages and their paragraphs, then both content types and their fields.
+Deletes all booklets and booklet pages and their paragraphs, then both content types and their fields.
