@@ -1,0 +1,22 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_card_row_layout
+    - paragraphs.paragraphs_type.card_row
+  module:
+    - options
+id: paragraph.card_row.field_card_row_layout
+field_name: field_card_row_layout
+entity_type: paragraph
+bundle: card_row
+label: Layout
+description: ''
+required: true
+translatable: false
+default_value:
+  -
+    value: three_cards
+default_value_callback: ''
+settings: {  }
+field_type: list_string

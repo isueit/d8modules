@@ -1,0 +1,21 @@
+{#
+/**
+ * @file
+ * Card Row: cards in one of the approved layouts.
+ *
+ * Side content comes first for "Card on the right" so phones read it first.
+ */
+#}
+{% set layout = paragraph.field_card_row_layout.value ?: 'three_cards' %}
+{{ attach_library('isueo_paragraphs/card_row') }}
+<div{{ attributes.addClass('paragraph', 'paragraph--type--card-row', 'card-row', 'card-row--' ~ layout|clean_class) }}>
+  {% if layout == 'card_right' %}
+    <div class="card-row__side">{{ content.field_card_row_side }}</div>
+  {% endif %}
+  {% for key, card in content.field_card_row_cards|filter((value, key) => key|first != '#') %}
+    <div class="card-row__card">{{ card }}</div>
+  {% endfor %}
+  {% if layout == 'card_left' %}
+    <div class="card-row__side">{{ content.field_card_row_side }}</div>
+  {% endif %}
+</div>
