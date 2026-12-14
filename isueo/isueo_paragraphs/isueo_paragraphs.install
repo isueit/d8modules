@@ -81,3 +81,10 @@ function isueo_paragraphs_update_10002() {
   isueo_paragraphs_card_displays_render_blocks();
   return isueo_paragraphs_sync_shipped_config();
 }
+
+/**
+ * Show the Feature with Large Image paragraph's block with its block styling.
+ */
+function isueo_paragraphs_update_10003() {
+  isueo_paragraphs_card_displays_render_blocks();
+}
