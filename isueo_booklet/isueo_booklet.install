@@ -5,6 +5,8 @@
  * Install and uninstall functions for isueo_booklet.
  */
 
+use Drupal\Core\Config\FileStorage;
+use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\isueo_helpers\ISUEOHelpers\Wrappers;
 
@@ -57,6 +59,7 @@ function isueo_booklet_uninstall($is_syncing) {
       'field_booklet_cover_logos',
       'field_booklet_cover_mosaic',
       'field_booklet_cover_style',
+      'field_booklet_intro',
       'field_booklet_parent',
       'field_booklet_root',
       'field_booklet_subtitle',
@@ -98,4 +101,54 @@ function isueo_booklet_handle_permissions(bool $grant_permissions) {
     $permissions = array_values(array_filter($permissions, fn($permission) => isset($available[$permission])));
   }
   Wrappers::changeRolePermissions('content_editor', $permissions, $grant_permissions);
+}
+
+/**
+ * Add the Intro field to the booklet.
+ */
+function isueo_booklet_update_10001() {
+  $source = new FileStorage(\Drupal::service('extension.list.module')->getPath('isueo_booklet') . '/config/install');
+  if (!FieldStorageConfig::loadByName('node', 'field_booklet_intro')) {
+    FieldStorageConfig::create($source->read('field.storage.node.field_booklet_intro'))->save();
+  }
+  if (!FieldConfig::loadByName('node', 'isueo_booklet', 'field_booklet_intro')) {
+    FieldConfig::create($source->read('field.field.node.isueo_booklet.field_booklet_intro'))->save();
+  }
+
+  $repository = \Drupal::service('entity_display.repository');
+  $form = $repository->getFormDisplay('node', 'isueo_booklet');
+  $form->setComponent('field_booklet_intro', [
+    'type' => 'text_textarea',
+    'weight' => 2,
+    'settings' => ['rows' => 5, 'placeholder' => ''],
+  ]);
+  // Keep the tabs below the intro.
+  if ($group = $form->getThirdPartySetting('field_group', 'group_booklet_tabs')) {
+    $group['weight'] = 3;
+    $form->setThirdPartySetting('field_group', 'group_booklet_tabs', $group);
+  }
+  $form->save();
+
+  $repository->getViewDisplay('node', 'isueo_booklet')
+    ->setComponent('field_booklet_intro', [
+      'type' => 'text_default',
+      'label' => 'hidden',
+      'weight' => 103,
+    ])
+    ->save();
+}
+
+/**
+ * Hide booklet page structure fields and the content label on the page.
+ */
+function isueo_booklet_update_10002() {
+  $display = \Drupal::service('entity_display.repository')->getViewDisplay('node', 'isueo_booklet_page');
+  foreach (['field_booklet_root', 'field_booklet_parent', 'field_booklet_weight', 'links'] as $name) {
+    $display->removeComponent($name);
+  }
+  $content = $display->getComponent('field_add_booklet_content');
+  if ($content) {
+    $display->setComponent('field_add_booklet_content', ['label' => 'hidden', 'weight' => 0] + $content);
+  }
+  $display->save();
 }

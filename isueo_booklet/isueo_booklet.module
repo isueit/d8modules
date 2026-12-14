@@ -5,9 +5,13 @@
  * Booklets: a Booklet (its settings and outline) and its Booklet Pages.
  */
 
+use Drupal\block\Entity\Block;
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
 use Drupal\node\NodeInterface;
 use Drupal\paragraphs\ParagraphsTypeInterface;
@@ -561,4 +565,275 @@ function isueo_booklet_menu_local_tasks_alter(&$data, $route_name, RefinableCach
       '#weight' => $weight,
     ];
   }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function isueo_booklet_theme($existing, $type, $theme, $path) {
+  // iastate_theme suggests page__type__TYPE__canonical; these use the Landing
+  // Page's full-width setup.
+  $page = ['base hook' => 'page', 'template' => 'page--isueo-booklet'];
+  return [
+    'page__type__isueo_booklet__canonical' => $page,
+    'page__type__isueo_booklet_page__canonical' => $page,
+    'node__isueo_booklet__full' => [
+      'base hook' => 'node',
+      'template' => 'node--isueo-booklet--full',
+    ],
+    'node__isueo_booklet_page__full' => [
+      'base hook' => 'node',
+      'template' => 'node--isueo-booklet-page--full',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for node.
+ */
+function isueo_booklet_preprocess_node(&$variables) {
+  if ($variables['view_mode'] !== 'full') {
+    return;
+  }
+  match ($variables['node']->bundle()) {
+    'isueo_booklet' => isueo_booklet_preprocess_cover($variables),
+    'isueo_booklet_page' => isueo_booklet_preprocess_booklet_page($variables),
+    default => NULL,
+  };
+}
+
+/**
+ * Prepares the booklet's front page.
+ */
+function isueo_booklet_preprocess_cover(&$variables) {
+  $node = $variables['node'];
+  $cache = CacheableMetadata::createFromRenderArray($variables);
+
+  // The banner goes in the theme's full-width region when it has one.
+  $variables['banner'] = isueo_booklet_banner_region() ? NULL : isueo_booklet_banner($node);
+  $variables['logos'] = isueo_booklet_media_image($node, 'field_booklet_cover_logos', 'lazy');
+  $variables['subtitle'] = $node->get('field_booklet_subtitle')->value;
+  $variables['date'] = \Drupal::service('date.formatter')->format($node->getCreatedTime(), 'custom', 'F Y');
+  $variables['intro'] = $node->get('field_booklet_intro')->isEmpty() ? NULL : $node->get('field_booklet_intro')->view(['label' => 'hidden']);
+
+  $visible = isueo_booklet_visible_outline($node, $cache);
+  $first = reset($visible);
+  $variables['start_url'] = $first ? $first['page']->toUrl()->toString() : NULL;
+  // The cover lists top-level pages only; deeper levels are for pages and print.
+  $variables['toc'] = isueo_booklet_toc($visible, 1);
+  $cache->applyTo($variables);
+  $variables['#attached']['library'][] = 'isueo_booklet/front';
+}
+
+/**
+ * Prepares a booklet page: subnav and previous/next links.
+ */
+function isueo_booklet_preprocess_booklet_page(&$variables) {
+  $node = $variables['node'];
+  $variables['#attached']['library'][] = 'isueo_booklet/page';
+  $cover = $node->get('field_booklet_root')->entity;
+  if (!$cover instanceof NodeInterface) {
+    return;
+  }
+  $cache = CacheableMetadata::createFromRenderArray($variables);
+  $cover_access = $cover->access('view', NULL, TRUE);
+  $cache->addCacheableDependency($cover)->addCacheableDependency($cover_access);
+  $cover_link = [
+    'title' => $cover->label(),
+    'url' => $cover_access->isAllowed() ? $cover->toUrl()->toString() : NULL,
+  ];
+
+  $visible = isueo_booklet_visible_outline($cover, $cache);
+  $items = isueo_booklet_toc($visible, isueo_booklet_nav_depth($cover));
+  isueo_booklet_mark_trail($items, $node->id());
+  $variables['booklet'] = $cover_link;
+  $variables['subnav'] = $items;
+
+  // Previous and next follow reading order; the first page goes back to the cover.
+  $ids = array_keys($visible);
+  $pos = array_search($node->id(), $ids);
+  $link = fn($item) => ['title' => $item['page']->label(), 'url' => $item['page']->toUrl()->toString()];
+  $variables['previous'] = NULL;
+  $variables['next'] = NULL;
+  if ($pos !== FALSE) {
+    $variables['previous'] = $pos > 0 ? $link($visible[$ids[$pos - 1]]) : ($cover_link['url'] ? $cover_link : NULL);
+    $variables['next'] = isset($ids[$pos + 1]) ? $link($visible[$ids[$pos + 1]]) : NULL;
+  }
+  $cache->applyTo($variables);
+}
+
+/**
+ * Returns the outline items the current user can see.
+ *
+ * A hidden page hides its subpages too. Adds the access results to $cache.
+ */
+function isueo_booklet_visible_outline(NodeInterface $cover, CacheableMetadata $cache) {
+  $cache->addCacheTags(['node_list:isueo_booklet_page']);
+  $visible = [];
+  foreach (isueo_booklet_outline($cover) as $id => $item) {
+    $access = $item['page']->access('view', NULL, TRUE);
+    $cache->addCacheableDependency($access)->addCacheableDependency($item['page']);
+    if ($access->isAllowed() && ($item['depth'] === 1 || isset($visible[$item['parent']]))) {
+      $visible[$id] = $item;
+    }
+  }
+  return $visible;
+}
+
+/**
+ * Flags the current page and its ancestors in a contents list.
+ *
+ * Ancestors keep only their subpages; the current page keeps its headings.
+ *
+ * @return bool
+ *   TRUE if the current page is in $items.
+ */
+function isueo_booklet_mark_trail(array &$items, $current_id) {
+  $found = FALSE;
+  foreach ($items as &$item) {
+    $item['current'] = isset($item['id']) && $item['id'] == $current_id;
+    $below = $item['below'] && isueo_booklet_mark_trail($item['below'], $current_id);
+    $item['in_trail'] = $item['current'] || $below;
+    if ($below) {
+      // Only the current page lists its Section headings.
+      $item['below'] = array_values(array_filter($item['below'], fn($child) => $child['id'] !== NULL));
+    }
+    $found = $found || $item['in_trail'];
+  }
+  return $found;
+}
+
+/**
+ * Returns how many levels the booklet's page navigation lists.
+ *
+ * The depth field only shows when the printed contents are on; otherwise the
+ * website navigation lists top-level pages only.
+ */
+function isueo_booklet_nav_depth(NodeInterface $booklet) {
+  if (!$booklet->get('field_booklet_toc')->value) {
+    return 1;
+  }
+  return (int) ($booklet->get('field_booklet_toc_depth')->value ?: 1);
+}
+
+/**
+ * Builds a contents list from the booklet outline.
+ *
+ * Depth 1 lists top-level pages, 2 adds subpages, and 3 also adds each page's
+ * Section headings.
+ *
+ * @param array[] $outline
+ *   Visible outline items, in reading order.
+ * @param int $depth
+ *   Levels to list, e.g. from isueo_booklet_nav_depth().
+ *
+ * @return array[]
+ *   Nested items, each with 'title', 'url', 'below' and 'id' (the page's
+ *   node ID, or NULL for a heading).
+ */
+function isueo_booklet_toc(array $outline, int $depth) {
+  $items = [];
+  foreach ($outline as $id => $item) {
+    if ($depth === 1 && $item['depth'] > 1) {
+      continue;
+    }
+    $url = $item['page']->toUrl();
+    $items[$id] = ['id' => $id, 'title' => $item['page']->label(), 'url' => $url->toString(), 'below' => []];
+    if ($depth >= 3) {
+      foreach (isueo_paragraphs_section_headings($item['page']) as $heading) {
+        $items[$id]['below'][] = [
+          'id' => NULL,
+          'title' => $heading['text'],
+          'url' => (clone $url)->setOption('fragment', $heading['id'])->toString(),
+          'below' => [],
+        ];
+      }
+    }
+  }
+  // Nest subpages under their parents; headings come first under a page.
+  $tree = [];
+  foreach (array_keys($items) as $id) {
+    $parent = $outline[$id]['parent'];
+    if (isset($items[$parent])) {
+      $items[$parent]['below'][] = &$items[$id];
+    }
+    else {
+      $tree[] = &$items[$id];
+    }
+  }
+  return $tree;
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for page.
+ */
+function isueo_booklet_preprocess_page(&$variables) {
+  $node = \Drupal::routeMatch()->getParameter('node');
+  $region = isueo_booklet_banner_region();
+  if ($region && $node instanceof NodeInterface && $node->bundle() === 'isueo_booklet' && \Drupal::routeMatch()->getRouteName() === 'entity.node.canonical') {
+    if ($banner = isueo_booklet_banner($node)) {
+      $variables['page'][$region]['isueo_booklet_banner'] = $banner + ['#weight' => -100];
+    }
+  }
+}
+
+/**
+ * Returns the active theme's full-width region above the content, if any.
+ */
+function isueo_booklet_banner_region() {
+  $regions = \Drupal::theme()->getActiveTheme()->getRegions();
+  return in_array('post_nav', $regions, TRUE) ? 'post_nav' : NULL;
+}
+
+/**
+ * Builds the booklet's website banner.
+ */
+function isueo_booklet_banner(NodeInterface $node) {
+  $image = isueo_booklet_media_image($node, 'field_booklet_banner', 'eager');
+  if (!$image) {
+    return NULL;
+  }
+  $build = [
+    '#type' => 'container',
+    '#attributes' => ['class' => ['isueo-booklet-banner']],
+    'image' => $image,
+    '#attached' => ['library' => ['isueo_booklet/front']],
+  ];
+  CacheableMetadata::createFromObject($node)->applyTo($build);
+  return $build;
+}
+
+/**
+ * Renders a media image field as plain images, without media wrappers.
+ */
+function isueo_booklet_media_image(NodeInterface $node, $field_name, $loading) {
+  $images = [];
+  foreach ($node->get($field_name)->referencedEntities() as $media) {
+    $source_field = $media->getSource()->getConfiguration()['source_field'];
+    $image = $media->get($source_field)->view([
+      'label' => 'hidden',
+      'type' => 'image',
+      'settings' => ['image_style' => '', 'image_loading' => ['attribute' => $loading]],
+    ]);
+    CacheableMetadata::createFromRenderArray($image)->addCacheableDependency($media)->applyTo($image);
+    $images[] = $image;
+  }
+  return $images ?: NULL;
+}
+
+/**
+ * Implements hook_block_access().
+ *
+ * The booklet front page and pages print their own title.
+ */
+function isueo_booklet_block_access(Block $block, $operation, AccountInterface $account) {
+  if ($operation !== 'view' || $block->getPluginId() !== 'page_title_block') {
+    return AccessResult::neutral();
+  }
+  $route_match = \Drupal::routeMatch();
+  $node = $route_match->getParameter('node');
+  $is_booklet = $route_match->getRouteName() === 'entity.node.canonical'
+    && $node instanceof NodeInterface
+    && in_array($node->bundle(), ['isueo_booklet', 'isueo_booklet_page'], TRUE);
+  return AccessResult::forbiddenIf($is_booklet)->addCacheContexts(['route']);
 }

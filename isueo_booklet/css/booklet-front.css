@@ -1,0 +1,148 @@
+/* Booklet front page. */
+
+/* Edge-to-edge banner, in the theme's full-width region. */
+.isueo-booklet-banner {
+  margin: 0 0 2rem;
+}
+.isueo-booklet-banner img {
+  display: block;
+  width: 100%;
+  height: clamp(12rem, 28vw, 26rem);
+  object-fit: cover;
+}
+.isueo-booklet-front .isu-page-title {
+  margin: 0 0 0.5rem;
+  max-width: none;
+}
+.isueo-booklet-subtitle {
+  margin: 0 0 0.5rem;
+  font-family: var(--serif-font, Merriweather, serif);
+  font-size: 1.375rem;
+  color: var(--secondary-color, #7c2529);
+}
+/* Same as the theme's .authored-on, minus the italic. */
+.isueo-booklet-date {
+  margin: 0 0 1.5rem;
+  font-size: 0.9em;
+  color: var(--dk-gray);
+}
+.isueo-booklet-intro {
+  margin-bottom: 1.75rem;
+}
+
+.isueo-booklet-toc {
+  margin-bottom: 2rem;
+}
+.isueo-booklet-toc .isu-block-title {
+  margin-top: 0;
+}
+.isueo-booklet-toc__pages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--md-gray, #ebebeb);
+}
+.isueo-booklet-toc__page {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem 0.9375rem;
+  transition: background-color 0.2s ease-in-out;
+}
+/* Divider, faded out on hover like the iastate22 subnav. */
+.isueo-booklet-toc__page::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0.875rem;
+  border-bottom: 1px solid var(--md-gray, #ebebeb);
+  transition: opacity 0.2s ease-in-out;
+}
+.isueo-booklet-toc__number {
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--primary-color, #c8102e);
+  color: #fff;
+  font-weight: 700;
+}
+.isueo-booklet-toc__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--secondary-color, #7c2529);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: color 0.2s ease-in-out;
+}
+/* The title link covers the whole row. */
+.isueo-booklet-toc__title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.isueo-booklet-toc__chevron {
+  flex: 0 0 auto;
+  color: var(--primary-color, #c8102e);
+  transition: transform 0.2s ease-in-out;
+}
+.isueo-booklet-toc__page:hover,
+.isueo-booklet-toc__page:focus-within {
+  background-color: var(--lt-gray, #f5f5f5);
+}
+.isueo-booklet-toc__page:hover::after,
+.isueo-booklet-toc__page:focus-within::after {
+  opacity: 0;
+}
+.isueo-booklet-toc__page:hover .isueo-booklet-toc__title,
+.isueo-booklet-toc__title:focus {
+  color: var(--primary-color, #c8102e);
+  text-decoration: none;
+}
+.isueo-booklet-toc__page:hover .isueo-booklet-toc__chevron,
+.isueo-booklet-toc__page:focus-within .isueo-booklet-toc__chevron {
+  transform: translateX(0.25rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .isueo-booklet-toc__page,
+  .isueo-booklet-toc__page::after,
+  .isueo-booklet-toc__title,
+  .isueo-booklet-toc__chevron {
+    transition: none;
+  }
+}
+
+.isueo-booklet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.isueo-booklet-logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--md-gray, #ebebeb);
+}
+.isueo-booklet-logos img {
+  display: block;
+  max-height: 4rem;
+  width: auto;
+}
+
+@media print {
+  .isueo-booklet-actions {
+    display: none;
+  }
+}

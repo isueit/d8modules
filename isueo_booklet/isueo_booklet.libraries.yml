@@ -1,0 +1,26 @@
+layout:
+  css:
+    theme:
+      css/booklet-layout.css: {}
+
+front:
+  css:
+    theme:
+      css/booklet-front.css: {}
+  js:
+    js/booklet-print.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - isueo_booklet/layout
+
+page:
+  css:
+    theme:
+      css/booklet-page.css: {}
+  js:
+    js/booklet-subnav.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - isueo_booklet/layout

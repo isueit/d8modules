@@ -9,12 +9,14 @@ dependencies:
     - field.field.node.isueo_booklet.field_booklet_cover_logos
     - field.field.node.isueo_booklet.field_booklet_cover_mosaic
     - field.field.node.isueo_booklet.field_booklet_cover_style
+    - field.field.node.isueo_booklet.field_booklet_intro
     - field.field.node.isueo_booklet.field_booklet_subtitle
     - field.field.node.isueo_booklet.field_booklet_toc
     - field.field.node.isueo_booklet.field_booklet_toc_depth
     - node.type.isueo_booklet
   module:
     - options
+    - text
     - user
 id: node.isueo_booklet.default
 targetEntityType: node
@@ -72,6 +74,13 @@ content:
     settings: {  }
     third_party_settings: {  }
     weight: 105
+    region: content
+  field_booklet_intro:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 103
     region: content
   field_booklet_subtitle:
     type: string

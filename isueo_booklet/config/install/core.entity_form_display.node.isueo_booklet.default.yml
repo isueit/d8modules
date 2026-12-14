@@ -9,6 +9,7 @@ dependencies:
     - field.field.node.isueo_booklet.field_booklet_cover_logos
     - field.field.node.isueo_booklet.field_booklet_cover_mosaic
     - field.field.node.isueo_booklet.field_booklet_cover_style
+    - field.field.node.isueo_booklet.field_booklet_intro
     - field.field.node.isueo_booklet.field_booklet_subtitle
     - field.field.node.isueo_booklet.field_booklet_toc
     - field.field.node.isueo_booklet.field_booklet_toc_depth
@@ -17,6 +18,7 @@ dependencies:
     - field_group
     - media_library
     - path
+    - text
 third_party_settings:
   field_group:
     group_booklet_print:
@@ -66,7 +68,7 @@ third_party_settings:
       label: Booklet
       region: content
       parent_name: ''
-      weight: 2
+      weight: 3
       format_type: tabs
       format_settings:
         classes: ''
@@ -147,6 +149,14 @@ content:
     weight: 9
     region: content
     settings: {  }
+    third_party_settings: {  }
+  field_booklet_intro:
+    type: text_textarea
+    weight: 2
+    region: content
+    settings:
+      rows: 5
+      placeholder: ''
     third_party_settings: {  }
   field_booklet_subtitle:
     type: string_textfield

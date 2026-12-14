@@ -1,0 +1,59 @@
+{#
+/**
+ * @file
+ * Booklet page: subnav beside the page title and content.
+ *
+ * Variables from isueo_booklet_preprocess_booklet_page():
+ * - booklet: the booklet's 'title' and 'url' (NULL if the viewer can't see it).
+ * - subnav: nested items, each with 'title', 'url', 'below', 'current' and
+ *   'in_trail'. Only the current page's trail is expanded.
+ * - previous, next: 'title' and 'url' in reading order, or NULL.
+ */
+#}
+<div{{ attributes.addClass('isueo-booklet-page') }}>
+  {% if subnav %}
+    <nav class="subnav isueo-booklet-subnav" aria-label="{{ 'Booklet'|t }}">
+      <button type="button" class="subnav__toggle" aria-controls="isueo-booklet-subnav-list" aria-expanded="false" hidden><span>{{ 'In this booklet'|t }}</span></button>
+      <div class="subnav__list" id="isueo-booklet-subnav-list">
+        <ul>
+          {% if booklet.url %}
+            <li class="subnav__parent"><a href="{{ booklet.url }}">{{ booklet.title }}</a></li>
+          {% endif %}
+          {{ _self.subnav_items(subnav) }}
+        </ul>
+      </div>
+    </nav>
+  {% endif %}
+
+  <article class="isueo-booklet-page__main">
+    {{ title_prefix }}
+    <h1{{ title_attributes.addClass('isu-page-title') }}>{{ label }}</h1>
+    {{ title_suffix }}
+
+    {{ content }}
+
+    {% if previous or next %}
+      <nav class="isueo-booklet-pager" aria-label="{{ 'Booklet pages'|t }}">
+        {% if previous %}
+          <a class="isueo-booklet-pager__previous" href="{{ previous.url }}" rel="prev"><span class="isueo-booklet-pager__label">{{ 'Previous'|t }}</span> {{ previous.title }}</a>
+        {% endif %}
+        {% if next %}
+          <a class="isueo-booklet-pager__next" href="{{ next.url }}" rel="next"><span class="isueo-booklet-pager__label">{{ 'Next'|t }}</span> {{ next.title }}</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </article>
+</div>
+
+{% macro subnav_items(items) %}
+  {% for item in items %}
+    <li>
+      <a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}</a>
+      {% if item.in_trail and item.below %}
+        <ul>
+          {{ _self.subnav_items(item.below) }}
+        </ul>
+      {% endif %}
+    </li>
+  {% endfor %}
+{% endmacro %}

@@ -1,0 +1,58 @@
+{#
+/**
+ * @file
+ * Booklet front page: banner, title, intro, contents and buttons.
+ *
+ * Variables from isueo_booklet_preprocess_node():
+ * - banner: only when the theme has no full-width post_nav region for it.
+ * - subtitle, date, intro, logos: render arrays or strings.
+ * - toc: top-level pages, each with 'title' and 'url'.
+ * - start_url: the first page, if there is one.
+ */
+#}
+<article{{ attributes.addClass('isueo-booklet-front') }}>
+  {{ banner }}
+
+  {{ title_prefix }}
+  <h1{{ title_attributes.addClass('isu-page-title') }}>{{ label }}</h1>
+  {{ title_suffix }}
+  {% if subtitle %}
+    <p class="isueo-booklet-subtitle">{{ subtitle }}</p>
+  {% endif %}
+  <p class="isueo-booklet-date">{{ date }}</p>
+
+  {% if intro %}
+    <div class="isueo-booklet-intro">{{ intro }}</div>
+  {% endif %}
+
+  {% if toc %}
+    <nav class="isueo-booklet-toc" aria-labelledby="isueo-booklet-toc-title">
+      <h2 id="isueo-booklet-toc-title" class="isu-block-title h4">{{ 'Table of Contents'|t }}</h2>
+      {{ _self.toc_list(toc) }}
+    </nav>
+  {% endif %}
+
+  <div class="isueo-booklet-actions">
+    {# The theme's buttons keep white space, so their contents stay on one line. #}
+    {% if start_url %}
+      <a class="btn btn-danger" href="{{ start_url }}">{{ 'Start reading'|t }}</a>
+    {% endif %}
+    <button type="button" class="btn btn-outline-danger" data-isueo-booklet-print hidden><i class="fa-solid fa-print" aria-hidden="true"></i> {{ 'Print'|t }}</button>
+  </div>
+
+  {% if logos %}
+    <div class="isueo-booklet-logos">{{ logos }}</div>
+  {% endif %}
+</article>
+
+{% macro toc_list(items) %}
+  <ol class="isueo-booklet-toc__pages">
+    {% for item in items %}
+      <li class="isueo-booklet-toc__page">
+        <span class="isueo-booklet-toc__number" aria-hidden="true">{{ loop.index }}</span>
+        <a class="isueo-booklet-toc__title" href="{{ item.url }}">{{ item.title }}</a>
+        <i class="fa-solid fa-chevron-right isueo-booklet-toc__chevron" aria-hidden="true"></i>
+      </li>
+    {% endfor %}
+  </ol>
+{% endmacro %}

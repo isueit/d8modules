@@ -1,0 +1,21 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_booklet_intro
+    - node.type.isueo_booklet
+  module:
+    - text
+id: node.isueo_booklet.field_booklet_intro
+field_name: field_booklet_intro
+entity_type: node
+bundle: isueo_booklet
+label: Intro
+description: 'A short introduction on the booklet''s front page, above the table of contents.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats: {  }
+field_type: text_long

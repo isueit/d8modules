@@ -1,0 +1,6 @@
+/* Booklet front page and pages: Landing Page width (1200px, 20px gutters). */
+.isueo-booklet-container {
+  width: calc(100% - 40px);
+  max-width: 1200px;
+  margin: 0 auto 3rem;
+}
