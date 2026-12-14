@@ -4,3 +4,23 @@
   max-width: 1200px;
   margin: 0 auto 3rem;
 }
+
+/* Booklet pages: full width, so the subnav can sit in the left margin. Other
+   blocks (messages, tabs) keep the normal width. */
+@media (min-width: 992px) {
+  .isueo-booklet-container--page {
+    width: 100%;
+    max-width: none;
+  }
+  .isueo-booklet-container--page .isu-region_content > :not(:has(.isueo-booklet-page)) {
+    width: calc(100% - 40px);
+    max-width: 1200px;
+    margin-inline: auto;
+  }
+}
+
+/* No gold line under block titles in booklets. */
+.isueo-booklet-front h2.isu-block-title.h4::after,
+.isueo-booklet-page h2.isu-block-title.h4::after {
+  display: none;
+}

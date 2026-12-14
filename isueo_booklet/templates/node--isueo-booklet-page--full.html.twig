@@ -12,8 +12,8 @@
 #}
 <div{{ attributes.addClass('isueo-booklet-page') }}>
   {% if subnav %}
-    <nav class="subnav isueo-booklet-subnav" aria-label="{{ 'Booklet'|t }}">
-      <button type="button" class="subnav__toggle" aria-controls="isueo-booklet-subnav-list" aria-expanded="false" hidden><span>{{ 'In this booklet'|t }}</span></button>
+    <nav class="subnav isueo-booklet-subnav" aria-label="{{ 'Table of contents'|t }}">
+      <button type="button" class="subnav__toggle" aria-controls="isueo-booklet-subnav-list" aria-expanded="false" hidden><span>{{ 'Table of Contents'|t }}</span></button>
       <div class="subnav__list" id="isueo-booklet-subnav-list">
         <ul>
           {% if booklet.url %}
@@ -26,6 +26,9 @@
   {% endif %}
 
   <article class="isueo-booklet-page__main">
+    {% if booklet.title %}
+      <p class="isueo-eyebrow isueo-booklet-page__eyebrow">{{ booklet.title }}</p>
+    {% endif %}
     {{ title_prefix }}
     <h1{{ title_attributes.addClass('isu-page-title') }}>{{ label }}</h1>
     {{ title_suffix }}
@@ -33,7 +36,7 @@
     {{ content }}
 
     {% if previous or next %}
-      <nav class="isueo-booklet-pager" aria-label="{{ 'Booklet pages'|t }}">
+      <nav class="isueo-booklet-pager" aria-label="{{ 'Previous and next page'|t }}">
         {% if previous %}
           <a class="isueo-booklet-pager__previous" href="{{ previous.url }}" rel="prev"><span class="isueo-booklet-pager__label">{{ 'Previous'|t }}</span> {{ previous.title }}</a>
         {% endif %}

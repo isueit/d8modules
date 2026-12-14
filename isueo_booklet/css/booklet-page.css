@@ -5,15 +5,35 @@
   margin-top: 2rem;
 }
 @media (min-width: 992px) {
+  /* Content keeps the site's right edge; the subnav fills the left margin,
+     flush with the window until the margin is wider than the subnav. */
   .isueo-booklet-page {
     grid-template-columns: 18.75rem minmax(0, 1fr);
     align-items: start;
     gap: 3rem;
-    margin-top: 3.5rem;
+    margin-top: 0;
+    padding-right: max(20px, calc((100% - 1200px) / 2));
+    padding-left: max(0px, calc((100% - 1200px) / 2 - 21.75rem));
+  }
+  .isueo-booklet-page__main {
+    padding-top: 3.5rem;
+  }
+  /* Stays in view on long pages; scrolls itself if taller than the window.
+     The offset clears Drupal's admin toolbar for editors. */
+  .isueo-booklet-subnav {
+    position: sticky;
+    top: var(--drupal-displace-offset-top, 0px);
+    max-height: calc(100vh - var(--drupal-displace-offset-top, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 .isueo-booklet-page__main {
   min-width: 0;
+}
+/* Booklet title above the page title; the theme's eyebrow, in gray. */
+.isueo-booklet-page__eyebrow.isueo-eyebrow {
+  color: var(--dk-gray, #4a4a4a);
 }
 .isueo-booklet-page__main .isu-page-title {
   margin-top: 0;
@@ -121,7 +141,7 @@
 .isueo-booklet-subnav .subnav__parent > a:hover,
 .isueo-booklet-subnav .subnav__parent > a:focus {
   color: #fff;
-  text-decoration: underline;
+  text-decoration: none;
 }
 .isueo-booklet-subnav .subnav__list > ul > li.subnav__parent > a:hover::before,
 .isueo-booklet-subnav .subnav__list > ul > li.subnav__parent > a:focus::before {

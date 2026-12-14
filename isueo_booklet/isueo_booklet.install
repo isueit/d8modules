@@ -152,3 +152,40 @@ function isueo_booklet_update_10002() {
   }
   $display->save();
 }
+
+/**
+ * Remove Section Heading from booklet pages; contents list pages only.
+ *
+ * Booklets set to depth 3 (headings) move to depth 2 (pages and subpages).
+ * Section headings already on pages are left in place.
+ */
+function isueo_booklet_update_10003() {
+  $field = FieldConfig::loadByName('node', 'isueo_booklet_page', 'field_add_booklet_content');
+  if ($field) {
+    $settings = $field->getSetting('handler_settings');
+    unset($settings['target_bundles']['section_heading']);
+    if (isset($settings['target_bundles_drag_drop']['section_heading'])) {
+      $settings['target_bundles_drag_drop']['section_heading']['enabled'] = FALSE;
+    }
+    $field->setSetting('handler_settings', $settings)->save();
+  }
+
+  // Options won't drop an allowed value that's in use, so move those first.
+  $database = \Drupal::database();
+  foreach (['node__field_booklet_toc_depth', 'node_revision__field_booklet_toc_depth'] as $table) {
+    if ($database->schema()->tableExists($table)) {
+      $database->update($table)
+        ->fields(['field_booklet_toc_depth_value' => 2])
+        ->condition('field_booklet_toc_depth_value', 2, '>')
+        ->execute();
+    }
+  }
+  \Drupal::entityTypeManager()->getStorage('node')->resetCache();
+
+  if ($storage = FieldStorageConfig::loadByName('node', 'field_booklet_toc_depth')) {
+    $storage->setSetting('allowed_values', [1 => 'Top-Level Pages', 2 => 'Pages and Subpages'])->save();
+  }
+  if ($depth = FieldConfig::loadByName('node', 'isueo_booklet', 'field_booklet_toc_depth')) {
+    $depth->setDescription('Page levels the table of contents and page navigation list.')->save();
+  }
+}

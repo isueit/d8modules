@@ -683,21 +683,15 @@ function isueo_booklet_visible_outline(NodeInterface $cover, CacheableMetadata $
 /**
  * Flags the current page and its ancestors in a contents list.
  *
- * Ancestors keep only their subpages; the current page keeps its headings.
- *
  * @return bool
  *   TRUE if the current page is in $items.
  */
 function isueo_booklet_mark_trail(array &$items, $current_id) {
   $found = FALSE;
   foreach ($items as &$item) {
-    $item['current'] = isset($item['id']) && $item['id'] == $current_id;
+    $item['current'] = $item['id'] == $current_id;
     $below = $item['below'] && isueo_booklet_mark_trail($item['below'], $current_id);
     $item['in_trail'] = $item['current'] || $below;
-    if ($below) {
-      // Only the current page lists its Section headings.
-      $item['below'] = array_values(array_filter($item['below'], fn($child) => $child['id'] !== NULL));
-    }
     $found = $found || $item['in_trail'];
   }
   return $found;
@@ -713,14 +707,13 @@ function isueo_booklet_nav_depth(NodeInterface $booklet) {
   if (!$booklet->get('field_booklet_toc')->value) {
     return 1;
   }
-  return (int) ($booklet->get('field_booklet_toc_depth')->value ?: 1);
+  return min(2, (int) ($booklet->get('field_booklet_toc_depth')->value ?: 1));
 }
 
 /**
  * Builds a contents list from the booklet outline.
  *
- * Depth 1 lists top-level pages, 2 adds subpages, and 3 also adds each page's
- * Section headings.
+ * Depth 1 lists top-level pages; 2 adds subpages.
  *
  * @param array[] $outline
  *   Visible outline items, in reading order.
@@ -728,8 +721,7 @@ function isueo_booklet_nav_depth(NodeInterface $booklet) {
  *   Levels to list, e.g. from isueo_booklet_nav_depth().
  *
  * @return array[]
- *   Nested items, each with 'title', 'url', 'below' and 'id' (the page's
- *   node ID, or NULL for a heading).
+ *   Nested items, each with 'id' (node ID), 'title', 'url' and 'below'.
  */
 function isueo_booklet_toc(array $outline, int $depth) {
   $items = [];
@@ -737,20 +729,9 @@ function isueo_booklet_toc(array $outline, int $depth) {
     if ($depth === 1 && $item['depth'] > 1) {
       continue;
     }
-    $url = $item['page']->toUrl();
-    $items[$id] = ['id' => $id, 'title' => $item['page']->label(), 'url' => $url->toString(), 'below' => []];
-    if ($depth >= 3) {
-      foreach (isueo_paragraphs_section_headings($item['page']) as $heading) {
-        $items[$id]['below'][] = [
-          'id' => NULL,
-          'title' => $heading['text'],
-          'url' => (clone $url)->setOption('fragment', $heading['id'])->toString(),
-          'below' => [],
-        ];
-      }
-    }
+    $items[$id] = ['id' => $id, 'title' => $item['page']->label(), 'url' => $item['page']->toUrl()->toString(), 'below' => []];
   }
-  // Nest subpages under their parents; headings come first under a page.
+  // Nest subpages under their parents.
   $tree = [];
   foreach (array_keys($items) as $id) {
     $parent = $outline[$id]['parent'];

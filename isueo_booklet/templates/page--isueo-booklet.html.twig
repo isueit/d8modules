@@ -31,7 +31,8 @@
 
     {{ page.breadcrumbs }}
 
-    <div class="isueo-booklet-container">
+    {# Booklet pages let the subnav reach into the left margin. #}
+    <div class="isueo-booklet-container{{ node.bundle == 'isueo_booklet_page' ? ' isueo-booklet-container--page' }}">
       {{ page.content }}
     </div>
 
