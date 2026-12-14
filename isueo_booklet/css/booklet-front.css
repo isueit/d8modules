@@ -127,18 +127,38 @@
 }
 
 .isueo-booklet-logos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1.5rem;
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--md-gray, #ebebeb);
 }
+.isueo-booklet-logos__label {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dk-gray, #4a4a4a);
+}
+.isueo-booklet-logos__items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
 .isueo-booklet-logos img {
   display: block;
-  max-height: 4rem;
+  max-height: 6rem;
   width: auto;
+}
+
+/* The Print button's hidden copy of the print view. */
+.isueo-booklet-print-frame {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 8.5in;
+  height: 11in;
+  border: 0;
 }
 
 @media print {

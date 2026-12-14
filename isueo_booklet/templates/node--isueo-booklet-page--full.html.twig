@@ -13,6 +13,7 @@
 <div{{ attributes.addClass('isueo-booklet-page') }}>
   {% if subnav %}
     <nav class="subnav isueo-booklet-subnav" aria-label="{{ 'Table of contents'|t }}">
+      <a href="#isueo-booklet-page-content" class="isueo-booklet-skip">{{ 'Skip to page content'|t }}</a>
       <button type="button" class="subnav__toggle" aria-controls="isueo-booklet-subnav-list" aria-expanded="false" hidden><span>{{ 'Table of Contents'|t }}</span></button>
       <div class="subnav__list" id="isueo-booklet-subnav-list">
         <ul>
@@ -25,7 +26,7 @@
     </nav>
   {% endif %}
 
-  <article class="isueo-booklet-page__main">
+  <article class="isueo-booklet-page__main" id="isueo-booklet-page-content" tabindex="-1">
     {% if booklet.title %}
       <p class="isueo-eyebrow isueo-booklet-page__eyebrow">{{ booklet.title }}</p>
     {% endif %}

@@ -1,0 +1,25 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - node.type.isueo_booklet
+  module:
+    - node
+  enforced:
+    module:
+      - isueo_booklet
+id: isueo_booklet
+label: 'Booklet'
+type: 'canonical_entities:node'
+pattern: '/[node:title]'
+selection_criteria:
+  6f1d2a3c-8b4e-4c1f-9a6d-2e7b5c8d9f01:
+    id: 'entity_bundle:node'
+    negate: false
+    context_mapping:
+      node: node
+    bundles:
+      isueo_booklet: isueo_booklet
+selection_logic: and
+weight: -5
+relationships: {  }

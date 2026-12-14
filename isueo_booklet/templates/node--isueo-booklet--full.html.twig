@@ -8,6 +8,7 @@
  * - subtitle, date, intro, logos: render arrays or strings.
  * - toc: top-level pages, each with 'title' and 'url'.
  * - start_url: the first page, if there is one.
+ * - print_url: the booklet's print view.
  */
 #}
 <article{{ attributes.addClass('isueo-booklet-front') }}>
@@ -37,11 +38,15 @@
     {% if start_url %}
       <a class="btn btn-danger" href="{{ start_url }}">{{ 'Start reading'|t }}</a>
     {% endif %}
-    <button type="button" class="btn btn-outline-danger" data-isueo-booklet-print hidden><i class="fa-solid fa-print" aria-hidden="true"></i> {{ 'Print'|t }}</button>
+    {# The script opens the print dialog in place; without it, this goes to the print view. #}
+    <a class="btn btn-outline-danger" href="{{ print_url }}" data-isueo-booklet-print-frame><i class="fa-solid fa-print" aria-hidden="true"></i> {{ 'Print'|t }}<span class="isueo-booklet-print-status visually-hidden" role="status"></span></a>
   </div>
 
   {% if logos %}
-    <div class="isueo-booklet-logos">{{ logos }}</div>
+    <div class="isueo-booklet-logos" role="group" aria-labelledby="isueo-booklet-logos-label">
+      <p class="isueo-booklet-logos__label" id="isueo-booklet-logos-label">{{ 'In partnership with:'|t }}</p>
+      <div class="isueo-booklet-logos__items">{{ logos }}</div>
+    </div>
   {% endif %}
 </article>
 

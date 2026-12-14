@@ -8,7 +8,7 @@ front:
     theme:
       css/booklet-front.css: {}
   js:
-    js/booklet-print.js: {}
+    js/booklet-print-frame.js: {}
   dependencies:
     - core/drupal
     - core/once
@@ -24,3 +24,13 @@ page:
     - core/drupal
     - core/once
     - isueo_booklet/layout
+
+print:
+  css:
+    theme:
+      css/booklet-print.css: {}
+  js:
+    js/booklet-print.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

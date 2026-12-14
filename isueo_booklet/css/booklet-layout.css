@@ -5,7 +5,7 @@
   margin: 0 auto 3rem;
 }
 
-/* Booklet pages: full width, so the subnav can sit in the left margin. Other
+/* Booklet pages: full width, so the subnav can sit in the right margin. Other
    blocks (messages, tabs) keep the normal width. */
 @media (min-width: 992px) {
   .isueo-booklet-container--page {

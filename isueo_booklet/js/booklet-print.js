@@ -1,6 +1,6 @@
 /**
  * @file
- * Print buttons open the browser's print dialog.
+ * The print view's Print button opens the browser's print dialog.
  */
 ((Drupal, once) => {
   Drupal.behaviors.isueoBookletPrint = {

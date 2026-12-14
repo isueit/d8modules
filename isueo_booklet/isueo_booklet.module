@@ -170,6 +170,32 @@ function isueo_booklet_page_add_context() {
 }
 
 /**
+ * Implements hook_ENTITY_TYPE_update() for node.
+ *
+ * Page aliases start with the booklet title, so renaming a booklet updates them.
+ */
+function isueo_booklet_node_update(NodeInterface $node) {
+  // getOriginal() is Drupal 11.2+; ->original works on 10.
+  $original = method_exists($node, 'getOriginal') ? $node->getOriginal() : $node->original;
+  if ($node->bundle() === 'isueo_booklet' && $node->label() !== $original?->label()) {
+    isueo_booklet_update_page_aliases($node);
+  }
+}
+
+/**
+ * Regenerates the aliases of a booklet's pages (skips manually set ones).
+ */
+function isueo_booklet_update_page_aliases(NodeInterface $cover) {
+  if (!\Drupal::moduleHandler()->moduleExists('pathauto')) {
+    return;
+  }
+  $generator = \Drupal::service('pathauto.generator');
+  foreach (isueo_booklet_outline($cover) as $item) {
+    $generator->updateEntityAlias($item['page'], 'update');
+  }
+}
+
+/**
  * Implements hook_ENTITY_TYPE_prepare_form() for node.
  */
 function isueo_booklet_node_prepare_form(NodeInterface $node, $operation, FormStateInterface $form_state) {
@@ -585,7 +611,37 @@ function isueo_booklet_theme($existing, $type, $theme, $path) {
       'base hook' => 'node',
       'template' => 'node--isueo-booklet-page--full',
     ],
+    // The print view: a bare page (no site header, menus or footer).
+    'page__isueo_booklet_print' => [
+      'base hook' => 'page',
+      'template' => 'page--isueo-booklet-print',
+    ],
+    'isueo_booklet_print' => [
+      'variables' => [
+        'title' => NULL,
+        'subtitle' => NULL,
+        'date' => NULL,
+        'intro' => NULL,
+        'logos' => NULL,
+        'cover_style' => 'text',
+        'cover_fit' => NULL,
+        'cover_images' => NULL,
+        'wordmark' => NULL,
+        'toc' => [],
+        'pages' => [],
+        'back_url' => NULL,
+      ],
+    ],
   ];
+}
+
+/**
+ * Implements hook_theme_suggestions_HOOK_alter() for page.
+ */
+function isueo_booklet_theme_suggestions_page_alter(array &$suggestions, array $variables) {
+  if (\Drupal::routeMatch()->getRouteName() === 'isueo_booklet.print') {
+    $suggestions[] = 'page__isueo_booklet_print';
+  }
 }
 
 /**
@@ -621,6 +677,7 @@ function isueo_booklet_preprocess_cover(&$variables) {
   $variables['start_url'] = $first ? $first['page']->toUrl()->toString() : NULL;
   // The cover lists top-level pages only; deeper levels are for pages and print.
   $variables['toc'] = isueo_booklet_toc($visible, 1);
+  $variables['print_url'] = Url::fromRoute('isueo_booklet.print', ['node' => $node->id()])->toString();
   $cache->applyTo($variables);
   $variables['#attached']['library'][] = 'isueo_booklet/front';
 }
@@ -726,7 +783,7 @@ function isueo_booklet_nav_depth(NodeInterface $booklet) {
 function isueo_booklet_toc(array $outline, int $depth) {
   $items = [];
   foreach ($outline as $id => $item) {
-    if ($depth === 1 && $item['depth'] > 1) {
+    if ($item['depth'] > $depth) {
       continue;
     }
     $items[$id] = ['id' => $id, 'title' => $item['page']->label(), 'url' => $item['page']->toUrl()->toString(), 'below' => []];
@@ -805,7 +862,7 @@ function isueo_booklet_media_image(NodeInterface $node, $field_name, $loading) {
 /**
  * Implements hook_block_access().
  *
- * The booklet front page and pages print their own title.
+ * The booklet front page, pages and print view print their own title.
  */
 function isueo_booklet_block_access(Block $block, $operation, AccountInterface $account) {
   if ($operation !== 'view' || $block->getPluginId() !== 'page_title_block') {
@@ -813,8 +870,8 @@ function isueo_booklet_block_access(Block $block, $operation, AccountInterface $
   }
   $route_match = \Drupal::routeMatch();
   $node = $route_match->getParameter('node');
-  $is_booklet = $route_match->getRouteName() === 'entity.node.canonical'
+  $is_booklet = $route_match->getRouteName() === 'isueo_booklet.print' || ($route_match->getRouteName() === 'entity.node.canonical'
     && $node instanceof NodeInterface
-    && in_array($node->bundle(), ['isueo_booklet', 'isueo_booklet_page'], TRUE);
+    && in_array($node->bundle(), ['isueo_booklet', 'isueo_booklet_page'], TRUE));
   return AccessResult::forbiddenIf($is_booklet)->addCacheContexts(['route']);
 }

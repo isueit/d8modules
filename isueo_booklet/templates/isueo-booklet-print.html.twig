@@ -1,0 +1,114 @@
+{#
+/**
+ * @file
+ * The whole booklet for printing: cover, contents, then each page in order.
+ *
+ * Variables from BookletPrintController::view():
+ * - title, subtitle, date, intro, logos: the booklet's cover details.
+ * - cover_style: image, mosaic, designed, text or none; cover_fit: fit, fill
+ *   or half (image covers); cover_images: the cover's picture(s).
+ * - wordmark: URL of the white Extension and Outreach wordmark for the cover,
+ *   or NULL. Sheet headers and footers come from the controller's page style.
+ * - toc: nested items ('title', 'url', 'below'), empty when the booklet's
+ *   Show table of contents is off. URLs point at the sections below.
+ * - pages: each with 'anchor', 'title', 'depth' (1 = top level) and 'content'.
+ * - back_url: the booklet's front page.
+ */
+#}
+<div class="isueo-booklet-print">
+  <div class="isueo-booklet-print__bar">
+    <p>{{ 'This page is formatted for printing. Use your browser’s print settings to choose a printer or save a copy.'|t }}</p>
+    <div class="isueo-booklet-print__actions">
+      {# The theme's buttons keep white space, so their contents stay on one line. #}
+      <button type="button" class="btn btn-danger" data-isueo-booklet-print hidden><i class="fa-solid fa-print" aria-hidden="true"></i> {{ 'Print'|t }}</button>
+      <a class="btn btn-outline-danger" href="{{ back_url }}">{{ 'Back to the booklet'|t }}</a>
+    </div>
+  </div>
+
+  {% if cover_style != 'none' %}
+    {% set cover_class = 'isueo-booklet-print__cover--' ~ cover_style ~ (cover_style == 'image' ? ' isueo-booklet-print__cover--' ~ cover_fit) %}
+    <section class="isueo-booklet-print__cover {{ cover_class }}" aria-labelledby="isueo-booklet-print-title">
+      {% if cover_style == 'designed' %}
+        {# The image carries the cover's words in its alt text. #}
+        <div class="isueo-booklet-print__cover-art">{{ cover_images }}</div>
+        <h1 id="isueo-booklet-print-title" class="visually-hidden">{{ title }}</h1>
+      {% else %}
+        {% if cover_images %}
+          <div class="isueo-booklet-print__cover-media{{ cover_images|length is odd ? ' isueo-booklet-print__cover-media--odd' }}">
+            {% for image in cover_images %}
+              <div class="isueo-booklet-print__cover-photo">{{ image }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <div class="isueo-booklet-print__cover-block">
+          <h1 id="isueo-booklet-print-title" class="isueo-booklet-print__title">{{ title }}</h1>
+          {% if subtitle %}
+            <p class="isueo-booklet-print__subtitle">{{ subtitle }}</p>
+          {% endif %}
+          <div class="isueo-booklet-print__cover-sign">
+            {% if wordmark %}
+              <img class="isueo-booklet-print__wordmark" src="{{ wordmark }}" alt="{{ 'Iowa State University Extension and Outreach'|t }}">
+            {% endif %}
+            <p class="isueo-booklet-print__date">{{ date }}</p>
+          </div>
+        </div>
+        {% if logos %}
+          {{ _self.partner_logos(logos, '') }}
+        {% endif %}
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% set front_logos = logos and cover_style in ['designed', 'none'] %}
+  {% if cover_style == 'none' or intro or toc or front_logos %}
+    <div class="isueo-booklet-print__front">
+      {% if cover_style == 'none' %}
+        <h1 id="isueo-booklet-print-title" class="isueo-booklet-print__front-title">{{ title }}</h1>
+        {% if subtitle %}
+          <p class="isueo-booklet-print__front-subtitle">{{ subtitle }}</p>
+        {% endif %}
+        <p class="isueo-booklet-print__front-date">{{ date }}</p>
+      {% endif %}
+      {% if intro %}
+        <div class="isueo-booklet-print__intro">{{ intro }}</div>
+      {% endif %}
+      {% if toc %}
+        <nav class="isueo-booklet-print__toc" aria-labelledby="isueo-booklet-print-toc-title">
+          <h2 id="isueo-booklet-print-toc-title" class="isueo-booklet-print__heading">{{ 'Table of Contents'|t }}</h2>
+          {{ _self.toc_list(toc, true) }}
+        </nav>
+      {% endif %}
+      {% if front_logos %}
+        {{ _self.partner_logos(logos, 'isueo-booklet-print__logos--front') }}
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% for page in pages %}
+    {# Each page starts a new sheet, as on the website. #}
+    <section id="{{ page.anchor }}" class="isueo-booklet-print__page isueo-booklet-print__page--depth-{{ page.depth }}" aria-labelledby="{{ page.anchor }}-title">
+      <h2 id="{{ page.anchor }}-title" class="isueo-booklet-print__page-title">{{ page.title }}</h2>
+      <div class="isueo-booklet-print__content">{{ page.content }}</div>
+    </section>
+  {% endfor %}
+</div>
+
+{% macro toc_list(items, top) %}
+  <ol class="isueo-booklet-print__toc-list{{ top ? ' isueo-booklet-print__toc-list--top' }}">
+    {% for item in items %}
+      <li>
+        <a href="{{ item.url }}">{{ item.title }}</a>
+        {% if item.below %}
+          {{ _self.toc_list(item.below, false) }}
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endmacro %}
+
+{% macro partner_logos(logos, modifier) %}
+  <div class="isueo-booklet-print__logos {{ modifier }}" role="group" aria-labelledby="isueo-booklet-print-logos-label{{ modifier ? '-front' }}">
+    <p class="isueo-booklet-print__logos-label" id="isueo-booklet-print-logos-label{{ modifier ? '-front' }}">{{ 'In partnership with:'|t }}</p>
+    <div class="isueo-booklet-print__logos-items">{{ logos }}</div>
+  </div>
+{% endmacro %}

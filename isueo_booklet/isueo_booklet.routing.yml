@@ -1,0 +1,15 @@
+isueo_booklet.print:
+  path: '/node/{node}/print'
+  defaults:
+    _controller: '\Drupal\isueo_booklet\Controller\BookletPrintController::view'
+    _title_callback: '\Drupal\isueo_booklet\Controller\BookletPrintController::title'
+  requirements:
+    _entity_access: 'node.view'
+    node: \d+
+  options:
+    parameters:
+      node:
+        type: entity:node
+        # Booklet covers only; other nodes get "not found".
+        bundle:
+          - isueo_booklet

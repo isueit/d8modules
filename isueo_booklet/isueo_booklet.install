@@ -189,3 +189,27 @@ function isueo_booklet_update_10003() {
     $depth->setDescription('Page levels the table of contents and page navigation list.')->save();
   }
 }
+
+/**
+ * Add URL patterns: booklet title, and booklet title/page title for pages.
+ *
+ * Only on sites with Pathauto. Existing aliases are regenerated, except ones
+ * set by hand.
+ */
+function isueo_booklet_update_10004() {
+  if (!\Drupal::moduleHandler()->moduleExists('pathauto')) {
+    return;
+  }
+  $source = new FileStorage(\Drupal::service('extension.list.module')->getPath('isueo_booklet') . '/config/optional');
+  $storage = \Drupal::entityTypeManager()->getStorage('pathauto_pattern');
+  foreach (['isueo_booklet', 'isueo_booklet_page'] as $id) {
+    if (!$storage->load($id)) {
+      $storage->createFromStorageRecord($source->read("pathauto.pattern.$id"))->save();
+    }
+  }
+  $covers = \Drupal::entityTypeManager()->getStorage('node')->loadByProperties(['type' => 'isueo_booklet']);
+  foreach ($covers as $cover) {
+    \Drupal::service('pathauto.generator')->updateEntityAlias($cover, 'update');
+    isueo_booklet_update_page_aliases($cover);
+  }
+}

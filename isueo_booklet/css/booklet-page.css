@@ -5,22 +5,26 @@
   margin-top: 2rem;
 }
 @media (min-width: 992px) {
-  /* Content keeps the site's right edge; the subnav fills the left margin,
+  /* Content keeps the site's left edge; the subnav fills the right margin,
      flush with the window until the margin is wider than the subnav. */
   .isueo-booklet-page {
-    grid-template-columns: 18.75rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 18.75rem;
     align-items: start;
     gap: 3rem;
     margin-top: 0;
-    padding-right: max(20px, calc((100% - 1200px) / 2));
-    padding-left: max(0px, calc((100% - 1200px) / 2 - 21.75rem));
+    padding-right: max(0px, calc((100% - 1200px) / 2 - 21.75rem));
+    padding-left: max(20px, calc((100% - 1200px) / 2));
   }
   .isueo-booklet-page__main {
+    grid-column: 1;
+    grid-row: 1;
     padding-top: 3.5rem;
   }
   /* Stays in view on long pages; scrolls itself if taller than the window.
      The offset clears Drupal's admin toolbar for editors. */
   .isueo-booklet-subnav {
+    grid-column: 2;
+    grid-row: 1;
     position: sticky;
     top: var(--drupal-displace-offset-top, 0px);
     max-height: calc(100vh - var(--drupal-displace-offset-top, 0px));
@@ -185,6 +189,27 @@
 .isueo-booklet-subnav li ul a[aria-current="page"] {
   font-weight: 700;
   text-decoration: none;
+}
+
+/* Skip link: hidden until focused, then shows at the top of the subnav. */
+.isueo-booklet-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.isueo-booklet-skip:focus {
+  display: block;
+  padding: 0.75rem 1.875rem;
+  background: #fff;
+  color: var(--secondary-color, #7c2529);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.isueo-booklet-page__main:focus {
+  outline: none;
 }
 
 /* Toggle: phones and tablets only, once the script has run. */

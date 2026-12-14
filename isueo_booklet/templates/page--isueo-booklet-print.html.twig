@@ -1,0 +1,16 @@
+{#
+/**
+ * @file
+ * Booklet print view: the booklet, then the site footer.
+ *
+ * No site header or menus. The theme's print styles reduce the footer to the
+ * contact info and equal opportunity statement, which end the last page.
+ */
+#}
+<main id="main-content" class="isueo-booklet-print-page" tabindex="-1">
+  {{ page.highlighted }}
+  {{ page.content }}
+</main>
+<div class="isueo-booklet-print-footer">
+  {% include '@iastate_theme/parts/footer.html.twig' %}
+</div>
