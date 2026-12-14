@@ -1,5 +1,8 @@
 <?php
 
+use Drupal\block_content\BlockContentInterface;
+use Drupal\Core\Form\FormStateInterface;
+
 /*
  * Implements hook_ENTITY_TYPE_update()
  */
@@ -19,4 +22,72 @@ function image_bean_cards_theme_suggestions_block_alter(&$suggestions, $variable
 
 function image_bean_cards_preprocess_block(&$variables) {
     $variables['#attached']['library'][] = 'image_bean_cards/image_bean_cards';
+}
+
+/**
+ * Implements hook_form_BASE_FORM_ID_alter() for block_content_form.
+ */
+function image_bean_cards_form_block_content_form_alter(&$form, FormStateInterface $form_state) {
+  if ($form_state->getFormObject()->getEntity()->bundle() == 'image_card') {
+    image_bean_cards_hide_info($form);
+  }
+}
+
+/**
+ * Implements hook_inline_entity_form_entity_form_alter().
+ */
+function image_bean_cards_inline_entity_form_entity_form_alter(&$entity_form, FormStateInterface $form_state) {
+  if ($entity_form['#entity_type'] == 'block_content' && $entity_form['#bundle'] == 'image_card') {
+    image_bean_cards_hide_info($entity_form);
+  }
+}
+
+/**
+ * Implements hook_form_alter().
+ *
+ * The card title is the only title in Layout Builder; the block label follows it.
+ */
+function image_bean_cards_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  $block = $form['settings']['block_form']['#block'] ?? NULL;
+  if (in_array($form_id, ['layout_builder_add_block', 'layout_builder_update_block'])
+    && $block instanceof BlockContentInterface && $block->bundle() == 'image_card') {
+    $form['settings']['label']['#access'] = FALSE;
+    $form['settings']['label_display']['#access'] = FALSE;
+    array_unshift($form['#validate'], 'image_bean_cards_layout_builder_label');
+  }
+}
+
+/**
+ * Validate handler: sets the Layout Builder label from the card title.
+ */
+function image_bean_cards_layout_builder_label(array &$form, FormStateInterface $form_state) {
+  $form_state->setValue(['settings', 'label'], image_bean_cards_title($form_state->getValue(['settings', 'block_form', 'field_image_card_title', 0, 'value'])));
+  $form_state->setValue(['settings', 'label_display'], 0);
+}
+
+/**
+ * Hides the block description; it gets filled from the card title.
+ */
+function image_bean_cards_hide_info(array &$form) {
+  $form['info']['#access'] = FALSE;
+  $form['#entity_builders'][] = 'image_bean_cards_set_info';
+}
+
+/**
+ * Entity builder: fills an empty block description from the card title.
+ *
+ * Existing descriptions are kept, since views may filter on them.
+ */
+function image_bean_cards_set_info($entity_type, BlockContentInterface $block, &$form, FormStateInterface $form_state) {
+  if (trim((string) $block->label()) === '') {
+    $block->setInfo(image_bean_cards_title($block->get('field_image_card_title')->value));
+  }
+}
+
+/**
+ * Returns the card title, or the block type name when it's empty.
+ */
+function image_bean_cards_title($title) {
+  $title = trim((string) $title);
+  return $title !== '' ? $title : 'Image Card';
 }
