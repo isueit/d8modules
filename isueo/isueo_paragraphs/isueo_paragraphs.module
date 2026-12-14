@@ -341,13 +341,18 @@ function isueo_paragraphs_delete_type_icons(array $type_ids) {
 }
 
 /**
- * Shows the card paragraphs' cards, styled as blocks.
+ * Shows the block paragraphs' blocks (cards and Feature), styled as blocks.
  *
- * The first shipped displays showed only the block's name.
+ * The first shipped displays showed only the block's name or its bare fields.
  */
 function isueo_paragraphs_card_displays_render_blocks() {
   $storage = \Drupal::entityTypeManager()->getStorage('entity_view_display');
-  $fields = ['card_blocks' => 'field_card_block', 'content_card' => 'field_content_card', 'image_card' => 'field_image_card'];
+  $fields = [
+    'card_blocks' => 'field_card_block',
+    'content_card' => 'field_content_card',
+    'image_card' => 'field_image_card',
+    'feature_with_large_image_block' => 'field_feature_large_image_block',
+  ];
   foreach ($fields as $type => $field_name) {
     $display = $storage->load("paragraph.$type.default");
     $component = $display?->getComponent($field_name);
