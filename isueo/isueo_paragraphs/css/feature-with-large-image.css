@@ -1,0 +1,23 @@
+/* Feature with Large Image as a paragraph: the block breaks out to the full
+   window for Layout Builder sections; in a paragraph field it fills its
+   column instead. */
+.paragraph--type--feature-with-large-image-block {
+  margin-block: 1.5rem;
+}
+.paragraph--type--feature-with-large-image-block .feature-with-large-image {
+  width: auto;
+  margin-left: 0;
+  margin-right: 0;
+}
+.paragraph--type--feature-with-large-image-block .feature-with-large-image-inner {
+  width: 100%;
+  max-width: none;
+}
+@media (min-width: 992px) {
+  /* The card overlaps the image's left edge without leaving the column. */
+  .paragraph--type--feature-with-large-image-block .feature-with-large-image-content {
+    width: min(30.5rem, 60%);
+    margin-left: 0;
+    padding: 2rem 2.5rem;
+  }
+}

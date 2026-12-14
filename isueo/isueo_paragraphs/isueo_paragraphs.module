@@ -52,6 +52,11 @@ function isueo_paragraphs_preprocess_paragraph(&$variables) {
     $parent = $paragraph->getParentEntity();
     $variables['section_headings'] = $parent ? isueo_paragraphs_section_headings($parent) : [];
   }
+
+  // Keeps the Feature inside the content column; see the CSS.
+  if ($paragraph->bundle() == 'feature_with_large_image_block') {
+    $variables['#attached']['library'][] = 'isueo_paragraphs/feature_with_large_image';
+  }
 }
 
 /**

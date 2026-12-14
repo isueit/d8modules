@@ -15,3 +15,9 @@ card_row:
   css:
     theme:
       css/card-row.css: {}
+
+feature_with_large_image:
+  version: 1.x
+  css:
+    theme:
+      css/feature-with-large-image.css: {}
