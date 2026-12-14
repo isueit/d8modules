@@ -18,8 +18,8 @@
   margin-top: 0;
 }
 
-/* Phones: one column, in reading order. */
-@media (max-width: 47.99em) {
+/* Phones: one column, in reading order. Screen only, so printed pages keep the row. */
+@media screen and (max-width: 47.99em) {
   .card-row {
     grid-template-columns: minmax(0, 1fr);
   }
