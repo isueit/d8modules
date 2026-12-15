@@ -2,6 +2,7 @@
 
 namespace Drupal\county_impact_report\Controller;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -49,8 +50,9 @@ class PrintController extends ControllerBase {
    * Displays the print page.
    */
   public function printPage(NodeInterface $node) {
-    // Get site name using token
-    $site_name = $this->token->replace('[site:name]');
+    // Get site name using token. Token::replace() returns HTML-escaped text
+    // (e.g. O&#039;Brien); decode it so Twig's autoescape doesn't double-escape.
+    $site_name = Html::decodeEntities($this->token->replace('[site:name]'));
     
     // Get the current year
     $current_year = date('Y');
