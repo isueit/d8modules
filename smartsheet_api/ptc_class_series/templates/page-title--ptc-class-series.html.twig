@@ -1,0 +1,37 @@
+{#
+/**
+ * @file
+ * Page title for PTC Class Series pages, in place of the theme's page-title.html.twig.
+ *
+ * Shows a "Powerful Tools for Caregivers" eyebrow over the workshop name, in a
+ * wrapper. Falls back to the node title if the workshop isn't set.
+ *
+ * Available variables:
+ * - title_attributes: HTML attributes for the page title element.
+ * - title_prefix: Additional output populated by modules, intended to be
+ *   displayed in front of the main title tag that appears in the template.
+ * - title: The page title (the node title), for use in the actual content.
+ * - title_suffix: Additional output populated by modules, intended to be
+ *   displayed after the main title tag that appears in the template.
+ * - workshop: The class's field_ptc_workshop key (adults, children or stress),
+ *   or null if it isn't set.
+ * - workshop_label: The workshop's name, e.g. "Caregivers of Adults".
+ *
+ * @see ptc_class_series_preprocess_page_title()
+ */
+#}
+{{ attach_library('ptc_class_series/ptc_class_series') }}
+{{ title_prefix }}
+{% if title %}
+<div class="ptc-title{{ workshop ? ' ptc-title--' ~ workshop }}">
+  <span class="ptc-title__eyebrow">{{ 'Powerful Tools for Caregivers'|t }}</span>
+  <h1{{ title_attributes.addClass('isu-page-title', 'ptc-title__heading') }}>
+    {%- if workshop -%}
+      {{ workshop_label }}
+    {%- else -%}
+      {{ title }}
+    {%- endif -%}
+  </h1>
+</div>
+{% endif %}
+{{ title_suffix }}

@@ -1,0 +1,33 @@
+{#
+/**
+ * @file
+ * Other Information block (view class_blocks, display block_2) on PTC Class Series pages.
+ *
+ * "A note from the organizer": the class's Additional Details (field_ptc_description), shown as
+ * the organizer wrote it, line breaks kept. Nothing is shown when it's empty. The event link
+ * (field_ptc_class_link) is in the Join This Class card instead, see
+ * views-view-fields--class-blocks--block-5.html.twig.
+ *
+ * The text is read from the class node (row._entity), so the view's rewrite of the field isn't used.
+ *
+ * Available variables:
+ * - view: The view in use.
+ * - row: The raw result from the query.
+ *
+ * @see template_preprocess_views_view_fields()
+ */
+#}
+{{ attach_library('ptc_class_series/ptc_class_series') }}
+
+{% set note = row._entity.field_ptc_description.value|trim %}
+
+{% if note is not empty %}
+  {% set heading_id = 'ptc-note-' ~ row._entity.id %}
+  <section class="ptc-note" aria-labelledby="{{ heading_id }}">
+    <img class="ptc-note__icon" src="{{ file_url('local/images') }}/chat-icon.png" width="44" height="44" alt="">
+    <div class="ptc-note__body">
+      <h2 class="ptc-note__heading" id="{{ heading_id }}">{{ 'A note from the organizer'|t }}</h2>
+      <p class="ptc-note__text">{{ note }}</p>
+    </div>
+  </section>
+{% endif %}

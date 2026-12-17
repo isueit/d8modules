@@ -6,6 +6,7 @@ dependencies:
     - field.field.node.ptc_class_series.field_ptc_workshop
     - field.field.node.ptc_class_series.field_ptc_start_date
     - field.field.node.ptc_class_series.field_ptc_end_date
+    - field.field.node.ptc_class_series.field_ptc_session_dates
     - field.field.node.ptc_class_series.field_ptc_class_time
     - field.field.node.ptc_class_series.field_ptc_time_zone
     - field.field.node.ptc_class_series.field_ptc_format
@@ -21,7 +22,6 @@ dependencies:
     - field.field.node.ptc_class_series.field_ptc_reg_name
     - field.field.node.ptc_class_series.field_ptc_reg_email
     - field.field.node.ptc_class_series.field_ptc_reg_phone
-    - field.field.node.ptc_class_series.field_ptc_reg_link
     - field.field.node.ptc_class_series.field_ptc_class_link
     - field.field.node.ptc_class_series.field_ptc_description
     - field.field.node.ptc_class_series.field_ptc_row_id
@@ -65,15 +65,13 @@ content:
     region: content
     settings: {  }
     third_party_settings: {  }
-  field_ptc_class_time:
-    type: string_textfield
+  field_ptc_session_dates:
+    type: datetime_default
     weight: 5
     region: content
-    settings: 
-      size: 60
-      placeholder: ''
+    settings: {  }
     third_party_settings: {  }
-  field_ptc_time_zone:
+  field_ptc_class_time:
     type: string_textfield
     weight: 6
     region: content
@@ -81,21 +79,21 @@ content:
       size: 60
       placeholder: ''
     third_party_settings: {  }
-  field_ptc_format:
-    type: options_select
-    weight: 7
-    region: content
-    settings: {  }
-    third_party_settings: {  }
-  field_ptc_platform:
+  field_ptc_time_zone:
     type: string_textfield
-    weight: 8
+    weight: 7
     region: content
     settings: 
       size: 60
       placeholder: ''
     third_party_settings: {  }
-  field_ptc_city:
+  field_ptc_format:
+    type: options_select
+    weight: 8
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_ptc_platform:
     type: string_textfield
     weight: 9
     region: content
@@ -103,15 +101,23 @@ content:
       size: 60
       placeholder: ''
     third_party_settings: {  }
+  field_ptc_city:
+    type: string_textfield
+    weight: 10
+    region: content
+    settings: 
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
   field_ptc_state:
     type: options_select
-    weight: 10
+    weight: 11
     region: content
     settings: {  }
     third_party_settings: {  }
   field_ptc_country:
     type: string_textfield
-    weight: 11
+    weight: 12
     region: content
     settings: 
       size: 60
@@ -119,13 +125,13 @@ content:
     third_party_settings: {  }
   field_ptc_audience:
     type: options_select
-    weight: 12
+    weight: 13
     region: content
     settings: {  }
     third_party_settings: {  }
   field_ptc_length:
     type: string_textfield
-    weight: 13
+    weight: 14
     region: content
     settings: 
       size: 60
@@ -133,13 +139,13 @@ content:
     third_party_settings: {  }
   field_ptc_language:
     type: options_select
-    weight: 14
+    weight: 15
     region: content
     settings: {  }
     third_party_settings: {  }
   field_ptc_fee:
     type: string_textfield
-    weight: 15
+    weight: 16
     region: content
     settings: 
       size: 60
@@ -147,14 +153,14 @@ content:
     third_party_settings: {  }
   field_ptc_open_to_public:
     type: boolean_checkbox
-    weight: 16
+    weight: 17
     region: content
     settings: 
       display_label: true
     third_party_settings: {  }
   field_ptc_reg_name:
     type: string_textfield
-    weight: 17
+    weight: 18
     region: content
     settings: 
       size: 60
@@ -162,7 +168,7 @@ content:
     third_party_settings: {  }
   field_ptc_reg_email:
     type: email_default
-    weight: 18
+    weight: 19
     region: content
     settings: 
       size: 60
@@ -170,18 +176,10 @@ content:
     third_party_settings: {  }
   field_ptc_reg_phone:
     type: telephone_default
-    weight: 19
-    region: content
-    settings: 
-      placeholder: ''
-    third_party_settings: {  }
-  field_ptc_reg_link:
-    type: link_default
     weight: 20
     region: content
     settings: 
-      placeholder_url: ''
-      placeholder_title: ''
+      placeholder: ''
     third_party_settings: {  }
   field_ptc_class_link:
     type: link_default

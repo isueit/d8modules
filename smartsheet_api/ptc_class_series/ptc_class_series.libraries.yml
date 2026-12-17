@@ -1,0 +1,5 @@
+ptc_class_series:
+  version: 1.x
+  css:
+    layout:
+      css/ptc_class_series.css: {}

@@ -24,6 +24,83 @@ function ptc_class_series_workshops()
 }
 
 /**
+ * Implements hook_theme().
+ */
+function ptc_class_series_theme($existing, $type, $theme, $path)
+{
+  return [
+    'page_title__ptc_class_series' => [
+      'template' => 'page-title--ptc-class-series',
+      'base hook' => 'page_title',
+    ],
+    'views_view_fields__class_blocks__block_5' => [
+      'template' => 'views-view-fields--class-blocks--block-5',
+      'base hook' => 'views_view_fields',
+    ],
+    'views_view_fields__class_blocks__block_2' => [
+      'template' => 'views-view-fields--class-blocks--block-2',
+      'base hook' => 'views_view_fields',
+    ],
+    'views_view_fields__class_blocks__block_1' => [
+      'template' => 'views-view-fields--class-blocks--block-1',
+      'base hook' => 'views_view_fields',
+    ],
+    'views_view_fields__class_blocks__block_6' => [
+      'template' => 'views-view-fields--class-blocks--block-6',
+      'base hook' => 'views_view_fields',
+    ],
+  ];
+}
+
+/**
+ * The PTC Class Series node whose page is being viewed, if it is one
+ */
+function ptc_class_series_route_node()
+{
+  $route_match = \Drupal::routeMatch();
+  if ($route_match->getRouteName() != 'entity.node.canonical') {
+    return null;
+  }
+  $node = $route_match->getParameter('node');
+  return ($node instanceof Node && $node->bundle() == 'ptc_class_series') ? $node : null;
+}
+
+/**
+ * Implements hook_theme_suggestions_HOOK_alter() for page titles.
+ *
+ * Use page-title--ptc-class-series.html.twig on class series pages, in place of the theme's page title
+ */
+function ptc_class_series_theme_suggestions_page_title_alter(array &$suggestions, array $variables)
+{
+  if (ptc_class_series_route_node()) {
+    $suggestions[] = 'page_title__ptc_class_series';
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for page titles.
+ *
+ * Give the class series page title the class's workshop, as its key and its label
+ */
+function ptc_class_series_preprocess_page_title(array &$variables)
+{
+  $node = ptc_class_series_route_node();
+  if (!$node) {
+    return;
+  }
+
+  $workshop = $node->field_ptc_workshop->value;
+  $variables['workshop'] = $workshop;
+  $variables['workshop_label'] = [
+    '#plain_text' => $workshop ? (ptc_class_series_workshops()[$workshop] ?? '') : '',
+    '#cache' => [
+      'tags' => $node->getCacheTags(),
+      'contexts' => ['route'],
+    ],
+  ];
+}
+
+/**
  * Implements hook_entity_extra_field_info().
  */
 function ptc_class_series_entity_extra_field_info()
@@ -40,11 +117,18 @@ function ptc_class_series_entity_extra_field_info()
 /**
  * Implements hook_ENTITY_TYPE_view().
  *
- * Show the workshop description, it's kept in config so one edit updates every class
+ * Attach the PTC Class Series styles, and show the workshop description, it's kept in
+ * config so one edit updates every class
  */
 function ptc_class_series_node_view(array &$build, $node, $display, $view_mode)
 {
-  if ($node->bundle() != 'ptc_class_series' || !$display->getComponent('ptc_workshop_description')) {
+  if ($node->bundle() != 'ptc_class_series') {
+    return;
+  }
+
+  $build['#attached']['library'][] = 'ptc_class_series/ptc_class_series';
+
+  if (!$display->getComponent('ptc_workshop_description')) {
     return;
   }
 
@@ -264,17 +348,22 @@ function ptc_class_series_map_row(array $row)
     $fee = 'None';
   }
 
-  // Registration Email sometimes holds a registration form URL instead of an email
+  // Registration Email sometimes holds a URL or other text, only keep real email addresses
   $registration = (string) ($row['Registration Email'] ?? '');
   $registration_email = filter_var($registration, FILTER_VALIDATE_EMAIL) ? $registration : '';
 
+  $workshop = ptc_class_series_workshop((string) ($row['Length'] ?? ''), (string) ($row['Caregiver Class/Workshop Audience'] ?? ''));
+  $start_date = smartsheet_api_date($row['Start Date'] ?? '');
+  $end_date = smartsheet_api_date($row['End Date'] ?? '');
+
   return [
     'field_ptc_status' => ptc_class_series_status($row['Status of Class Series (CS) Registration'] ?? ''),
-    'field_ptc_workshop' => ptc_class_series_workshop((string) ($row['Length'] ?? ''), (string) ($row['Caregiver Class/Workshop Audience'] ?? '')),
-    'field_ptc_start_date' => smartsheet_api_date($row['Start Date'] ?? ''),
-    'field_ptc_end_date' => smartsheet_api_date($row['End Date'] ?? ''),
-    'field_ptc_class_time' => (string) ($row['Class Series Time'] ?? ''),
-    'field_ptc_time_zone' => (string) ($row['Time Zone'] ?? ''),
+    'field_ptc_workshop' => $workshop,
+    'field_ptc_start_date' => $start_date,
+    'field_ptc_end_date' => $end_date,
+    'field_ptc_session_dates' => ptc_class_series_session_dates($workshop, $start_date, $end_date),
+    'field_ptc_class_time' => ptc_class_series_class_time((string) ($row['Class Series Time'] ?? '')),
+    'field_ptc_time_zone' => ptc_class_series_time_zone((string) ($row['Time Zone'] ?? '')),
     'field_ptc_format' => (string) ($row['Class Format'] ?? ''),
     'field_ptc_platform' => (string) ($row['Which platform will the virtual class series use?'] ?? ''),
     'field_ptc_city' => (string) ($row['City'] ?? ''),
@@ -288,7 +377,6 @@ function ptc_class_series_map_row(array $row)
     'field_ptc_reg_name' => (string) ($row['Registration Name'] ?? ''),
     'field_ptc_reg_email' => $registration_email,
     'field_ptc_reg_phone' => (string) ($row['Registration Phone Number'] ?? ''),
-    'field_ptc_reg_link' => empty($registration_email) ? smartsheet_api_url($registration) : '',
     'field_ptc_class_link' => smartsheet_api_url((string) ($row['Class Website Link'] ?? '')),
     'field_ptc_description' => (string) ($row['Class Description'] ?? ''),
   ];
@@ -354,6 +442,106 @@ function ptc_class_series_workshop(string $length, string $audience)
     return 'adults';
   }
   return null;
+}
+
+/**
+ * Work out the date of each session from the Start Date
+ *
+ * Class series meet once a week, on the same day of the week, for 6 weeks. A Managing Stress
+ * Workshop is a single session. If the End Date doesn't fall on the last session (a week was
+ * skipped for a holiday, or the dates are off), there's no telling which dates are right, so
+ * no dates are returned and the page only shows the Start and End Dates.
+ *
+ * @return array
+ *   Session dates as Y-m-d
+ */
+function ptc_class_series_session_dates(?string $workshop, string $start_date, string $end_date)
+{
+  $sessions = ['adults' => 6, 'children' => 6, 'stress' => 1][$workshop] ?? 0;
+  if (empty($sessions) || empty($start_date)) {
+    return [];
+  }
+
+  $date = new \DateTime($start_date);
+  $dates = [];
+  for ($i = 0; $i < $sessions; $i++) {
+    $dates[] = $date->format('Y-m-d');
+    $date->modify('+1 week');
+  }
+
+  if (!empty($end_date) && end($dates) != $end_date) {
+    return [];
+  }
+  return $dates;
+}
+
+/**
+ * Format the Class Series Time consistently
+ *
+ * It's typed in by hand, so it comes in many forms (10am-12noon, 1:00p.m.-2:30 p.m., 11:00-12:30).
+ * ex: 1:00 – 2:30 p.m., 11:00 a.m. – 12:30 p.m., 7:00 p.m.
+ *
+ * When a.m. or p.m. is left off, it's taken from the other time, or guessed: 7 to 11 is a.m.,
+ * 12 to 6 is p.m. If the time can't be read, or the class would run over 4 hours (likely a
+ * typo), it's shown as entered.
+ */
+function ptc_class_series_class_time(string $value)
+{
+  $value = trim($value);
+  $text = strtr(strtolower($value), ['–' => '-', '—' => '-', ' to ' => '-', '::' => ':', ';' => ':', 'oo' => '00', 'noon' => 'pm', 'om' => 'pm', '.' => '']);
+  $text = preg_replace('/\s+/', '', $text);
+  if (!preg_match('/^(\d{1,2})(?::(\d{2}))?(?:([ap])m?)?(?:-(\d{1,2})(?::(\d{2}))?(?:([ap])m?)?)?$/', $text, $matches)) {
+    return $value;
+  }
+
+  $guess = fn($hour) => ($hour == 12 || $hour < 7) ? 'p' : 'a';
+  $minutes = fn($hour, $minute, $meridiem) => ($hour % 12 + ($meridiem == 'p' ? 12 : 0)) * 60 + $minute;
+  $format = fn($total, $meridiem) => (intdiv($total, 60) % 12 ?: 12) . ':' . sprintf('%02d', $total % 60) . ($meridiem ? ' ' . $meridiem . '.m.' : '');
+
+  $start_hour = (int) $matches[1];
+  $start_minute = (int) ($matches[2] ?? 0);
+  $start_meridiem = $matches[3] ?? '';
+  if ($start_hour < 1 || $start_hour > 12 || $start_minute > 59) {
+    return $value;
+  }
+
+  // Just a start time
+  if (empty($matches[4])) {
+    $start_meridiem = $start_meridiem ?: $guess($start_hour);
+    return $format($minutes($start_hour, $start_minute, $start_meridiem), $start_meridiem);
+  }
+
+  $end_hour = (int) $matches[4];
+  $end_minute = (int) ($matches[5] ?? 0);
+  $end_meridiem = $matches[6] ?? '';
+  if ($end_hour < 1 || $end_hour > 12 || $end_minute > 59) {
+    return $value;
+  }
+  $end_meridiem = $end_meridiem ?: ($start_meridiem ?: $guess($end_hour));
+  $end = $minutes($end_hour, $end_minute, $end_meridiem);
+  if (empty($start_meridiem)) {
+    // ex: 11:00-12:30pm starts in the morning
+    $start_meridiem = $minutes($start_hour, $start_minute, $end_meridiem) < $end ? $end_meridiem : 'a';
+  }
+  $start = $minutes($start_hour, $start_minute, $start_meridiem);
+
+  if ($end <= $start || $end - $start > 240) {
+    return $value;
+  }
+  if ($start_meridiem == $end_meridiem) {
+    return $format($start, '') . ' – ' . $format($end, $end_meridiem);
+  }
+  return $format($start, $start_meridiem) . ' – ' . $format($end, $end_meridiem);
+}
+
+/**
+ * Drop "Standard" from the time zone, ex: Central Standard Time becomes Central Time
+ *
+ * The sheet always says Standard, even for classes held during daylight saving time.
+ */
+function ptc_class_series_time_zone(string $value)
+{
+  return trim(preg_replace('/\s+(standard|daylight)\s+/i', ' ', $value));
 }
 
 /**

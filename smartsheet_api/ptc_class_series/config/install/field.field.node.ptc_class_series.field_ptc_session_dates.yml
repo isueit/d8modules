@@ -1,0 +1,23 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_ptc_session_dates
+    - node.type.ptc_class_series
+  module:
+    - datetime
+  enforced:
+    module:
+      - ptc_class_series
+id: node.ptc_class_series.field_ptc_session_dates
+field_name: field_ptc_session_dates
+entity_type: node
+bundle: ptc_class_series
+label: 'Class Dates'
+description: 'Worked out from the Start Date, one session a week. Left empty when the End Date does not fit that schedule.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: datetime

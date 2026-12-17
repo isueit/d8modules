@@ -25,6 +25,19 @@ audience. Each workshop's description is edited on the PTC Class Series settings
 and shown on every class page for that workshop. The sheet's per-class "Class
 Description" column goes in the Other Information field.
 
+The sheet only has Start and End Dates, so Class Dates (`field_ptc_session_dates`) is
+worked out from them. Class series meet once a week on the Start Date's day of the week,
+for 6 weeks, and a Managing Stress Workshop is one session. When the End Date isn't the
+6th week (a week was skipped for a holiday, or a date is off), Class Dates is left empty
+and the page only shows the Start and End Dates. Guessing which week was skipped would
+risk listing a wrong date.
+
+Class Series Time is typed by hand, so the sync reformats it, ex: "10am-12noon" becomes
+"10:00 a.m. – 12:00 p.m." and "1-2:30" becomes "1:00 – 2:30 p.m.". When a.m. or p.m. is
+left off, 7 to 11 is taken as morning and 12 to 6 as afternoon. Times that can't be read,
+or that would run over 4 hours, are shown as entered. "Standard" is dropped from the
+time zone (Central Standard Time becomes Central Time), since the sheet uses it all year.
+
 The "Past or Current Class Series" column isn't used. It's a `TODAY()` formula
 that Smartsheet only recalculates when someone opens the sheet.
 

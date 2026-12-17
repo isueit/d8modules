@@ -1,0 +1,59 @@
+{#
+/**
+ * @file
+ * Ready to Join block (view class_blocks, display block_6) at the bottom of PTC Class Series pages.
+ *
+ * "Ready to join?" with the organizer's name and the first session's date, and Email / Call buttons
+ * (the theme's btn-danger / btn-outline-secondary, as in the Join This Class card). Nothing is shown
+ * when the class has no email and no phone.
+ *
+ * Everything is read from the class node (row._entity), so the view's fields aren't used.
+ *
+ * Available variables:
+ * - view: The view in use.
+ * - row: The raw result from the query.
+ *
+ * @see template_preprocess_views_view_fields()
+ */
+#}
+{{ attach_library('ptc_class_series/ptc_class_series') }}
+
+{% set node = row._entity %}
+{% set name = node.field_ptc_reg_name.value|trim %}
+{% set email = node.field_ptc_reg_email.value|trim %}
+{% set phone = node.field_ptc_reg_phone.value|trim %}
+{# The first session, or the start date if there are no session dates: "Tuesday, February 16" #}
+{% set first_session_value = node.field_ptc_session_dates.value ?: node.field_ptc_start_date.value %}
+{% set first_session = first_session_value ? first_session_value|date('l, F j') %}
+
+{% if email is not empty or phone is not empty %}
+  {% set heading_id = 'ptc-ready-' ~ node.id %}
+  <section class="ptc-ready" aria-labelledby="{{ heading_id }}">
+    <div class="ptc-ready__text">
+      <h2 class="ptc-ready__heading" id="{{ heading_id }}">{{ 'Ready to join?'|t }}</h2>
+      <p class="ptc-ready__intro">
+        {%- if name is not empty and first_session is not empty -%}
+          {{ 'Contact @name, class organizer, before the first session on @date.'|t({'@name': name, '@date': first_session}) }}
+        {%- elseif name is not empty -%}
+          {{ 'Contact @name, class organizer, to save your spot.'|t({'@name': name}) }}
+        {%- elseif first_session is not empty -%}
+          {{ 'Contact the class organizer before the first session on @date.'|t({'@date': first_session}) }}
+        {%- else -%}
+          {{ 'Contact the class organizer to save your spot.'|t }}
+        {%- endif -%}
+      </p>
+    </div>
+    <div class="ptc-ready__actions">
+      {% if email is not empty %}
+        <a class="btn btn-danger" href="mailto:{{ email }}">
+          {{- name is not empty ? 'Email @name'|t({'@name': name|split(' ')|first}) : 'Email'|t -}}
+        </a>
+      {% endif %}
+      {% if phone is not empty %}
+        <a class="btn btn-outline-secondary" href="tel:{{ phone|replace({' ': '', '(': '', ')': '', '-': ''}) }}">
+          {{- 'Call @phone'|t({'@phone': phone|replace({'+1 ': ''})}) -}}
+        </a>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}

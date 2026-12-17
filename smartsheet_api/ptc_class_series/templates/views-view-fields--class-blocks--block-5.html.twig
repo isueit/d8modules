@@ -1,0 +1,164 @@
+{#
+/**
+ * @file
+ * Class Details block (view class_blocks, display block_5) on PTC Class Series pages.
+ *
+ * Details on the left (Dates, Time, Where, Cost), and a Join This Class card on the right.
+ *
+ * Fields are read with view.style_plugin.getField(row.index, 'field_name'), which also works for
+ * fields the view excludes from display (those aren't in `fields`).
+ *
+ * Dates come from the class node's stored values (row._entity), so they don't depend on how the
+ * view formats them: the session dates give "6 Tuesdays", and the range drops the start date's
+ * year when both dates are in the same year.
+ *
+ * The icons are the site's, in web/local/images; file_url() adds the site's base path.
+ *
+ * Available variables:
+ * - view: The view in use.
+ * - fields: The fields the view displays, each with content, label, etc.
+ * - row: The raw result from the query.
+ *
+ * @see template_preprocess_views_view_fields()
+ */
+#}
+{{ attach_library('ptc_class_series/ptc_class_series') }}
+
+{% set node = row._entity %}
+{% set status = view.style_plugin.getField(row.index, 'field_ptc_status')|striptags|trim %}
+{% set class_time = view.style_plugin.getField(row.index, 'field_ptc_class_time')|striptags|trim %}
+{% set time_zone = view.style_plugin.getField(row.index, 'field_ptc_time_zone')|striptags|trim %}
+{% set length = view.style_plugin.getField(row.index, 'field_ptc_length')|striptags|trim %}
+{% set format = view.style_plugin.getField(row.index, 'field_ptc_format')|striptags|trim %}
+{% set city = view.style_plugin.getField(row.index, 'field_ptc_city')|striptags|trim %}
+{% set state = view.style_plugin.getField(row.index, 'field_ptc_state')|striptags|trim %}
+{% set country = view.style_plugin.getField(row.index, 'field_ptc_country')|striptags|trim %}
+{% set fee = view.style_plugin.getField(row.index, 'field_ptc_fee')|striptags|trim %}
+{% set language = view.style_plugin.getField(row.index, 'field_ptc_language')|striptags|trim %}
+{% set reg_name = view.style_plugin.getField(row.index, 'field_ptc_reg_name')|striptags|trim %}
+{% set reg_email = view.style_plugin.getField(row.index, 'field_ptc_reg_email')|striptags|trim %}
+{% set reg_phone = view.style_plugin.getField(row.index, 'field_ptc_reg_phone')|striptags|trim %}
+{% set icons = file_url('local/images') ~ '/' %}
+
+{# The class's event page (field_ptc_class_link). Only linked, never printed: some URLs are long or messy #}
+{% set event_url = node.field_ptc_class_link.uri %}
+
+{# Session dates: all on one weekday gives "6 Tuesdays", otherwise "6 sessions" #}
+{% set session_count = 0 %}
+{% set weekdays = [] %}
+{% for session in node.field_ptc_session_dates %}
+  {% set session_count = session_count + 1 %}
+  {% if session.value|date('l') not in weekdays %}
+    {% set weekdays = weekdays|merge([session.value|date('l')]) %}
+  {% endif %}
+{% endfor %}
+
+{# "Feb 16 – Mar 23, 2027", with both years if they differ #}
+{% set start_value = node.field_ptc_start_date.value %}
+{% set end_value = node.field_ptc_end_date.value %}
+{% set date_range %}
+  {%- if end_value is empty or end_value == start_value -%}
+    {{ start_value|date('M j, Y') }}
+  {%- elseif start_value|date('Y') == end_value|date('Y') -%}
+    {{ start_value|date('M j') }} – {{ end_value|date('M j, Y') }}
+  {%- else -%}
+    {{ start_value|date('M j, Y') }} – {{ end_value|date('M j, Y') }}
+  {%- endif -%}
+{% endset %}
+
+{# "90 minutes (Caregivers of Adults)" or "Managing Stress Workshop (both audiences, 1 hour)" gives "90-minute" or "1-hour" #}
+{% set session_length = '' %}
+{% set previous_word = '' %}
+{% for word in length|replace({'(': ' ', ')': ' ', ',': ' '})|split(' ') %}
+  {% if session_length is empty and previous_word matches '/^[0-9]+$/' and word|lower matches '/^(minute|hour)s?$/' %}
+    {% set session_length = previous_word ~ '-' ~ word|lower|trim('s', 'right') %}
+  {% endif %}
+  {% set previous_word = word %}
+{% endfor %}
+
+<div class="ptc-details">
+  {% if status is not empty %}
+    <p class="ptc-details__status">{{ status }}</p>
+  {% endif %}
+
+  <div class="ptc-details__list">
+    <div class="ptc-details__item ptc-details__item--dates">
+      <img class="ptc-details__icon" src="{{ icons }}calendar-icon.png" width="48" height="48" alt="">
+      <div class="ptc-details__label">{{ 'Dates'|t }}</div>
+      {% if session_count > 1 %}
+        <div class="ptc-details__value">
+          {%- if weekdays|length == 1 -%}
+            {{ '@count @weekdays'|t({'@count': session_count, '@weekdays': weekdays|first ~ 's'}) }}
+          {%- else -%}
+            {{ '@count sessions'|t({'@count': session_count}) }}
+          {%- endif -%}
+        </div>
+        <div class="ptc-details__detail">{{ date_range }}</div>
+      {% else %}
+        <div class="ptc-details__value">{{ date_range }}</div>
+      {% endif %}
+    </div>
+
+    <div class="ptc-details__item ptc-details__item--time">
+      <img class="ptc-details__icon" src="{{ icons }}clock-icon.png" width="48" height="48" alt="">
+      <div class="ptc-details__label">{{ 'Time'|t }}</div>
+      {# "10:00 – 11:30 a.m." and "Eastern Time" give "10:00–11:30 a.m. Eastern" #}
+      <div class="ptc-details__value">{{ class_time|replace({' – ': '–', ' - ': '–'}) }} {{ time_zone|split(' ')|first }}</div>
+      {% if session_length is not empty %}
+        <div class="ptc-details__detail">{{ '@length sessions'|t({'@length': session_length}) }}</div>
+      {% endif %}
+    </div>
+
+    <div class="ptc-details__item ptc-details__item--where">
+      {% if format == 'Virtual' %}
+        <img class="ptc-details__icon" src="{{ icons }}compass-icon.png" width="48" height="48" alt="">
+        <div class="ptc-details__label">{{ 'Where'|t }}</div>
+        <div class="ptc-details__value">{{ 'Online'|t }}</div>
+        {% if state is not empty %}
+          <div class="ptc-details__detail">{{ 'Facilitators are in @state'|t({'@state': state}) }}</div>
+        {% endif %}
+      {% else %}
+        <img class="ptc-details__icon" src="{{ icons }}compass-icon.png" width="48" height="48" alt="">
+        <div class="ptc-details__label">{{ 'Where'|t }}</div>
+        <div class="ptc-details__value">{{ 'In person'|t }}</div>
+        {% set place = [city, state, country == 'Canada' ? country : '']|filter(part => part is not empty) %}
+        {% if place is not empty %}
+          <div class="ptc-details__detail">{{ place|join(', ') }}</div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="ptc-details__item ptc-details__item--cost">
+      <img class="ptc-details__icon" src="{{ icons }}dollar-icon.png" width="48" height="48" alt="">
+      <div class="ptc-details__label">{{ 'Cost'|t }}</div>
+      <div class="ptc-details__value">{{ fee == 'None' ? 'No cost'|t : fee }}</div>
+      <div class="ptc-details__detail">{{ 'Workbook included'|t }}</div>
+    </div>
+  </div>
+
+  {% if reg_name is not empty or event_url is not empty %}
+    <div class="ptc-join">
+      <h2 class="ptc-join__heading">{{ 'Join This Class'|t }}</h2>
+      {% if reg_name is not empty %}
+        <p class="ptc-join__intro">{{ 'Contact <strong>@name</strong> to save your spot or ask a question.'|t({'@name': reg_name}) }}</p>
+      {% endif %}
+      {% if reg_email is not empty %}
+        <a class="btn btn-danger ptc-join__button ptc-join__button--email" href="mailto:{{ reg_email }}">
+          {#- One line: the theme's white-space: break-spaces on .btn would keep line breaks here -#}
+          <i class="fa-regular fa-envelope" aria-hidden="true"></i>{{ 'Email @name'|t({'@name': reg_name|split(' ')|first}) }}
+        {#- -#}</a>
+      {% endif %}
+      {% if reg_phone is not empty %}
+        <a class="btn btn-outline-secondary ptc-join__button ptc-join__button--phone" href="tel:{{ reg_phone|replace({' ': '', '(': '', ')': '', '-': ''}) }}">
+          {#- -#}<i class="fa-solid fa-phone" aria-hidden="true"></i>{{ 'Call @phone'|t({'@phone': reg_phone|replace({'+1 ': ''})}) }}
+        {#- -#}</a>
+      {% endif %}
+      {% if event_url is not empty %}
+        <a class="ptc-join__event-link" href="{{ event_url }}" target="_blank" rel="noopener">
+          {{- 'Additional event details'|t -}}
+          <span class="visually-hidden"> {{ '(opens in a new tab)'|t }}</span>
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
