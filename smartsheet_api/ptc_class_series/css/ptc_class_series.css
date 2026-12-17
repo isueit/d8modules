@@ -1,0 +1,400 @@
+/**
+ * PTC Class Series styles.
+ */
+
+/*
+ * The class page: no bottom margin on the node. Undoes the theme's
+ * article:not(.isu-user):not(.isu-search_collapse):not(.node--type-layout-ct):not(.node--view-mode-teaser)
+ * { margin-bottom: 2rem } in theme.css; the same selector plus the class series type, so it wins
+ * though this file loads first.
+ */
+article.node--type-ptc-class-series:not(.isu-user):not(.isu-search_collapse):not(.node--type-layout-ct):not(.node--view-mode-teaser) {
+  margin-bottom: 0;
+}
+
+/*
+ * Page title: eyebrow over the workshop name, see page-title--ptc-class-series.html.twig
+ *
+ * A three-column grid: [dashed line + left bracket] [eyebrow / heading] [right bracket + dashed line].
+ * The side columns share the leftover space, so the text stays centered whatever its length.
+ * ::before and ::after draw the brackets (images) and the dashed lines (CSS), at a fixed height
+ * so each line can stop at the outside of its bracket.
+ */
+.ptc-title {
+  --ptc-bracket-height: 6rem;
+  /* The bracket images are 112 x 272 */
+  --ptc-bracket-width: calc(var(--ptc-bracket-height) * 112 / 272);
+  /* Space between each bracket and the text */
+  --ptc-bracket-gap: 1.25rem;
+  /* Space between the eyebrow and the heading, can be negative to pull them closer */
+  --ptc-eyebrow-spacing: -0.5rem;
+  --ptc-line-color: #5f6567;
+  --ptc-line-thickness: 3px;
+  --ptc-dash: 0.5rem;
+  --ptc-dash-gap: 0.4rem;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-rows: auto auto;
+  align-content: center;
+  margin: 3rem 0;
+  text-align: center;
+}
+
+.ptc-title::before,
+.ptc-title::after {
+  content: "";
+  grid-row: 1 / span 2;
+  align-self: center;
+  height: var(--ptc-bracket-height);
+  background-repeat: no-repeat;
+}
+
+/* Dashed line, then the left bracket against the text */
+.ptc-title::before {
+  grid-column: 1;
+  margin-right: var(--ptc-bracket-gap);
+  background-image:
+    url("../images/bracket-left.png"),
+    repeating-linear-gradient(to right, var(--ptc-line-color) 0 var(--ptc-dash), transparent var(--ptc-dash) calc(var(--ptc-dash) + var(--ptc-dash-gap)));
+  background-position: right center, left center;
+  background-size:
+    var(--ptc-bracket-width) 100%,
+    calc(100% - var(--ptc-bracket-width)) var(--ptc-line-thickness);
+}
+
+/* The right bracket against the text, then the dashed line */
+.ptc-title::after {
+  grid-column: 3;
+  margin-left: var(--ptc-bracket-gap);
+  background-image:
+    url("../images/bracket-right.png"),
+    repeating-linear-gradient(to left, var(--ptc-line-color) 0 var(--ptc-dash), transparent var(--ptc-dash) calc(var(--ptc-dash) + var(--ptc-dash-gap)));
+  background-position: left center, right center;
+  background-size:
+    var(--ptc-bracket-width) 100%,
+    calc(100% - var(--ptc-bracket-width)) var(--ptc-line-thickness);
+}
+
+.ptc-title__eyebrow {
+  grid-column: 2;
+  grid-row: 1;
+  display: block;
+  margin-bottom: var(--ptc-eyebrow-spacing);
+  font-size: rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Two classes, to override the theme's .isu-page-title margins and max-width */
+.ptc-title .ptc-title__heading {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  max-width: none;
+  /* The theme's 1.33 line-height leaves a gap above the text */
+  line-height: 1.15;
+}
+
+/*
+ * Small screens: no dashed lines so the text has room. The brackets get narrow fixed columns and
+ * stretch to the text's height, since the heading may wrap.
+ */
+@media (max-width: 575.98px) {
+  .ptc-title {
+    --ptc-bracket-width: 1.75rem;
+    grid-template-columns: var(--ptc-bracket-width) minmax(0, 1fr) var(--ptc-bracket-width);
+    column-gap: 0.75rem;
+  }
+
+  .ptc-title::before,
+  .ptc-title::after {
+    align-self: stretch;
+    height: auto;
+    min-height: 4rem;
+    margin: 0;
+    background-size: 100% 100%, 0 0;
+  }
+
+  .ptc-title__eyebrow {
+    font-size: 0.75rem;
+  }
+
+  .ptc-title .ptc-title__heading {
+    font-size: 1.75rem;
+  }
+}
+/*
+ * Class Details block, see views-view-fields--class-blocks--block-5.html.twig
+ *
+ * Details in a 2 x 2 grid on the left, the Join This Class card on the right.
+ */
+.ptc-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  gap: 2rem 3rem;
+  align-items: center;
+  /* No side padding: the section's padding and the page container already inset it */
+  padding: 0.5rem 0;
+  text-align: left;
+}
+
+/*
+ * The gray Layout Builder sections the Class Details and Ready to join? blocks sit in run edge to
+ * edge: a shadow in the section's color (the theme's .layout--background--gray), clipped to the
+ * section's top and bottom.
+ */
+.layout--background--gray:has(.ptc-details),
+.layout--background--gray:has(.ptc-ready) {
+  box-shadow: 0 0 0 100vmax var(--lt-gray);
+  clip-path: inset(0 -100vmax);
+}
+
+.ptc-details__status {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+.ptc-details__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3rem 2rem;
+}
+
+/* Icon on the left, label / value / detail stacked beside it */
+.ptc-details__item {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: start;
+  /* Items in a row stretch to the tallest one; keep the extra height below the text, not between it */
+  align-content: start;
+}
+
+.ptc-details__icon {
+  grid-row: 1 / span 3;
+  width: 3rem;
+  height: auto;
+}
+
+.ptc-details__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dk-gray);
+}
+
+.ptc-details__value {
+  font-size: 1.13rem;
+  font-weight: 700;
+  color: #000;
+  margin: 2px 0 0;
+}
+
+.ptc-details__detail {
+  font-size: 1rem;
+  color: #000;
+  margin: 0;
+}
+
+/* Join This Class card */
+.ptc-join {
+  padding: 1.5rem;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-top: 0.3rem solid var(--primary-color);
+  border-radius: 0.5rem;
+}
+
+/* Three classes, to override the theme's h2 styles (including its bottom padding in blocks) */
+.ptc-details .ptc-join .ptc-join__heading {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-family: var(--serif-font);
+  font-size: 1.5rem;
+  color: var(--primary-color);
+}
+
+.ptc-join__intro {
+  margin-bottom: 1rem;
+  font-size: 0.95rem;
+}
+
+/* The theme's btn-danger / btn-outline-danger styles, spanning the card */
+.ptc-join__button {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+/* Font Awesome may swap the <i> for an <svg> */
+.ptc-join__button i,
+.ptc-join__button svg {
+  margin-right: 0.5rem;
+}
+
+/* No extra space under the last button */
+.ptc-join__button:last-child {
+  margin-bottom: 0;
+}
+
+/* Link to the class's event page, under the buttons */
+.ptc-join__event-link {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+/*
+ * A note from the organizer, see views-view-fields--class-blocks--block-2.html.twig
+ *
+ * The organizer's free text in a bordered box, icon on the left, line breaks kept.
+ */
+.ptc-note {
+  display: flex;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+}
+
+.ptc-note__icon {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.ptc-note__body {
+  min-width: 0;
+}
+
+/* Two classes, to override the theme's h2 styles (including its bottom padding in blocks) */
+.ptc-note .ptc-note__heading {
+  margin: 0 0 0.375rem;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #7c2529;
+}
+
+/* The organizer's own line breaks */
+.ptc-note__text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Class Schedule, see views-view-fields--class-blocks--block-1.html.twig
+ *
+ * A row of tiles, one per session, wrapping to fit.
+ */
+.ptc-schedule__intro {
+  margin: 0 0 1rem;
+  font-size: 1.0625rem;
+  color: var(--dk-gray);
+}
+
+.ptc-schedule__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.875rem, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ptc-schedule__session {
+  padding: 0.625rem 0.5rem 0.75rem;
+  border: 1px solid #ddd;
+  border-top: 4px solid var(--primary-color);
+  border-radius: 3px;
+  text-align: center;
+}
+
+.ptc-schedule__week {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--dk-gray);
+}
+
+.ptc-schedule__date {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+/* Only when the sessions fall on different weekdays */
+.ptc-schedule__weekday {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--dk-gray);
+}
+
+/*
+ * Ready to join?, see views-view-fields--class-blocks--block-6.html.twig
+ *
+ * Heading and line on the left, the buttons on the right; they wrap below on narrow screens.
+ */
+.ptc-ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1.25rem 0;
+}
+
+/* Two classes, to override the theme's h2 styles (including its bottom padding in blocks) */
+.ptc-ready .ptc-ready__heading {
+  margin: 0;
+  padding: 0;
+  font-family: var(--serif-font);
+  font-size: 1.5rem;
+  line-height: 1.35;
+  color: var(--primary-color);
+}
+
+.ptc-ready__intro {
+  margin: 0.25rem 0 0;
+}
+
+.ptc-ready__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Tablets: the card drops below the details */
+@media (max-width: 991.98px) {
+  .ptc-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: one detail per row */
+@media (max-width: 575.98px) {
+  .ptc-details {
+    padding: 1.5rem 0;
+  }
+
+  .ptc-details__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

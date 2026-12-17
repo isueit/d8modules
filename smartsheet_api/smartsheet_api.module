@@ -1,0 +1,160 @@
+<?php
+
+use Drupal\Core\Site\Settings;
+use Drupal\taxonomy\Entity\Term;
+
+/**
+ * Implements hook_cron().
+ */
+function smartsheet_api_cron()
+{
+  $config = \Drupal::config('smartsheet_api.settings');
+  $last_sync = \Drupal::state()->get('smartsheet_api.last_sync', 0);
+  if (\Drupal::time()->getRequestTime() - $last_sync >= $config->get('sync_interval')) {
+    smartsheet_api_sync();
+  }
+}
+
+/**
+ * Run every enabled sync, see hook_smartsheet_api_sync()
+ *
+ * @param bool $dry_run
+ *   Count what would change, without saving anything
+ *
+ * @return array
+ *   Each sync's counts, keyed by its label
+ */
+function smartsheet_api_sync(bool $dry_run = false)
+{
+  $results = \Drupal::moduleHandler()->invokeAll('smartsheet_api_sync', [$dry_run]);
+
+  if (!$dry_run) {
+    \Drupal::state()->set('smartsheet_api.last_sync', \Drupal::time()->getRequestTime());
+    foreach ($results as $label => $summary) {
+      if ($summary !== null) {
+        \Drupal::logger('smartsheet_api')->info($label . ' sync: ' . smartsheet_api_summary_text($summary));
+      }
+    }
+  }
+
+  return $results;
+}
+
+/**
+ * Describe a sync's counts, ex: 2 created, 1 updated, 40 unchanged, 3 unpublished
+ */
+function smartsheet_api_summary_text(array $summary)
+{
+  return $summary['created'] . ' created, ' . $summary['updated'] . ' updated, ' . $summary['unchanged'] . ' unchanged, ' . $summary['unpublished'] . ' unpublished';
+}
+
+/**
+ * Get the rows from a Smartsheet
+ *
+ * @param string $sheet_id
+ *   Found in Smartsheet under File > Properties
+ * @param array $required_columns
+ *   Column titles the caller needs. If any are missing (renamed?), nothing is returned.
+ *
+ * @return array|null
+ *   Rows keyed by Smartsheet row ID, each an array of cell values keyed by column title,
+ *   or null if the sheet couldn't be read
+ */
+function smartsheet_api_get_rows(string $sheet_id, array $required_columns = [])
+{
+  $token = Settings::get('smartsheet_api_token');
+  if (empty($token)) {
+    \Drupal::logger('smartsheet_api')->warning('Need to put smartsheet_api_token into the settings.php file!');
+    return null;
+  }
+
+  try {
+    $response = \Drupal::httpClient()->get('https://api.smartsheet.com/2.0/sheets/' . $sheet_id, [
+      'headers' => [
+        'Authorization' => 'Bearer ' . $token,
+        'Accept' => 'application/json',
+      ],
+      'timeout' => 60,
+    ]);
+    $sheet = json_decode((string) $response->getBody(), true);
+  } catch (\Exception $e) {
+    \Drupal::logger('smartsheet_api')->error('Could not get Smartsheet ' . $sheet_id . ': ' . $e->getMessage());
+    return null;
+  }
+
+  if (empty($sheet['columns']) || !isset($sheet['rows'])) {
+    \Drupal::logger('smartsheet_api')->error('Smartsheet ' . $sheet_id . ' returned no columns or rows');
+    return null;
+  }
+
+  // Cells only have a column ID, so map those to the column titles
+  $titles = array_column($sheet['columns'], 'title', 'id');
+  $missing = array_diff($required_columns, $titles);
+  if (!empty($missing)) {
+    \Drupal::logger('smartsheet_api')->error('Smartsheet ' . $sheet_id . ' is missing columns, was one renamed? ' . implode(', ', $missing));
+    return null;
+  }
+
+  $rows = [];
+  foreach ($sheet['rows'] as $row) {
+    $cells = [];
+    foreach ($row['cells'] as $cell) {
+      if (array_key_exists($cell['columnId'], $titles)) {
+        $value = $cell['value'] ?? '';
+        $cells[$titles[$cell['columnId']]] = is_string($value) ? trim($value) : $value;
+      }
+    }
+    $rows[(string) $row['id']] = $cells;
+  }
+
+  return $rows;
+}
+
+/**
+ * Return a Y-m-d date, or an empty string if it isn't one
+ */
+function smartsheet_api_date($value)
+{
+  return (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) ? $value : '';
+}
+
+/**
+ * Return a valid URL, or an empty string
+ *
+ * Link columns sometimes hold email addresses or room names, and sometimes leave off https://
+ */
+function smartsheet_api_url(string $value)
+{
+  if (empty($value) || filter_var($value, FILTER_VALIDATE_EMAIL)) {
+    return '';
+  }
+  if (!preg_match('/^https?:\/\//i', $value)) {
+    $value = 'https://' . $value;
+  }
+  $host = parse_url($value, PHP_URL_HOST);
+
+  return (filter_var($value, FILTER_VALIDATE_URL) && !empty($host) && str_contains($host, '.')) ? $value : '';
+}
+
+/**
+ * Get the ID of a term, creating it if needed
+ */
+function smartsheet_api_term_id(string $vid, string $name)
+{
+  $term_ids = &drupal_static(__FUNCTION__, []);
+  if (empty($name)) {
+    return null;
+  }
+
+  if (!isset($term_ids[$vid][$name])) {
+    $terms = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadByProperties(['vid' => $vid, 'name' => $name]);
+    $term = reset($terms);
+    if (!$term) {
+      $term = Term::create(['vid' => $vid, 'name' => $name]);
+      $term->save();
+    }
+    $term_ids[$vid][$name] = $term->id();
+  }
+
+  return $term_ids[$vid][$name];
+}
