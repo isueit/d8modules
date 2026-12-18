@@ -38,6 +38,25 @@ left off, 7 to 11 is taken as morning and 12 to 6 as afternoon. Times that can't
 or that would run over 4 hours, are shown as entered. "Standard" is dropped from the
 time zone (Central Standard Time becomes Central Time), since the sheet uses it all year.
 
+## Class Leader Training
+
+Class Leader Trainings come from a second sheet, "PTC Class Leader Training Event
+Confirmation Form", and are synced into the same content type with the workshop set to
+Class Leader Training (`training`), so they lay out like a class series and can be
+listed separately by filtering on workshop. Its sheet ID and minimum row count are on the
+same settings page; leave the sheet ID empty to stop syncing trainings. Each sheet only
+creates, updates and unpublishes its own nodes.
+
+A training is published when its Status is "Not Yet Started", and otherwise by the same
+rules as a class series ("Add to PTC Website?" isn't "No, thank you", and it hasn't ended).
+A training meets every day from its Begin Date to its End Date, so Class Dates is each of
+those days, and the session length (ex: 3 hours) is worked out from Class Time, which can
+run up to 10 hours for in-person trainings. "Restricted to which group?" and "Comment" go in
+the organizer's note. "Host Organization" goes in Sponsoring Organization
+(`field_ptc_host`), shown at the bottom of About This Class. Private trainings are listed when they're marked
+for the website. Virtual training titles include the host's state, since two can start
+on the same day.
+
 The "Past or Current Class Series" column isn't used. It's a `TODAY()` formula
 that Smartsheet only recalculates when someone opens the sheet.
 

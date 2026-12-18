@@ -1,6 +1,8 @@
 <?php
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Datetime\DrupalDateTime;
+use Drupal\Core\Render\Element;
 use Drupal\node\Entity\Node;
 
 /**
@@ -8,7 +10,45 @@ use Drupal\node\Entity\Node;
  */
 function ptc_class_series_smartsheet_api_sync(bool $dry_run)
 {
-  return ['PTC Class Series' => ptc_class_series_sync($dry_run)];
+  $results = [];
+  foreach (ptc_class_series_sources() as $source => $info) {
+    $results[$info['label']] = ptc_class_series_sync($dry_run, $source);
+  }
+  return $results;
+}
+
+/**
+ * The Smartsheets synced into PTC Class Series nodes, keyed by source
+ *
+ * Each source owns its nodes by workshop: training nodes come from the Class Leader
+ * Training sheet, every other workshop from the class series sheet. A source only
+ * unpublishes nodes it owns.
+ *
+ * - label: Name for the sync summary and log messages
+ * - sheet_setting, minimum_setting: Keys in ptc_class_series.settings
+ * - columns, publish, map: Functions for the required columns, whether a row should be
+ *   published, and turning a row into field values
+ */
+function ptc_class_series_sources()
+{
+  return [
+    'class' => [
+      'label' => 'PTC Class Series',
+      'sheet_setting' => 'sheet_id',
+      'minimum_setting' => 'minimum_rows',
+      'columns' => 'ptc_class_series_required_columns',
+      'publish' => 'ptc_class_series_should_publish',
+      'map' => 'ptc_class_series_map_row',
+    ],
+    'training' => [
+      'label' => 'PTC Class Leader Training',
+      'sheet_setting' => 'training_sheet_id',
+      'minimum_setting' => 'training_minimum_rows',
+      'columns' => 'ptc_class_series_training_required_columns',
+      'publish' => 'ptc_class_series_training_should_publish',
+      'map' => 'ptc_class_series_training_map_row',
+    ],
+  ];
 }
 
 /**
@@ -20,6 +60,7 @@ function ptc_class_series_workshops()
     'adults' => t('Caregivers of Adults'),
     'children' => t('Caregivers of Children'),
     'stress' => t('Managing Stress Workshop'),
+    'training' => t('Class Leader Training'),
   ];
 }
 
@@ -107,7 +148,7 @@ function ptc_class_series_entity_extra_field_info()
 {
   $extra['node']['ptc_class_series']['display']['ptc_workshop_description'] = [
     'label' => t('Workshop Description'),
-    'description' => t('The description for the class\'s workshop, from the PTC Class Series settings page.'),
+    'description' => t('The description for the class\'s workshop, from the PTC Class Series settings page, and the sponsoring organization when there is one.'),
     'weight' => 50,
     'visible' => TRUE,
   ];
@@ -135,54 +176,118 @@ function ptc_class_series_node_view(array &$build, $node, $display, $view_mode)
   $config = \Drupal::config('ptc_class_series.settings');
   $description = $config->get('workshop_descriptions.' . $node->field_ptc_workshop->value);
   $build['ptc_workshop_description'] = [
-    '#type' => 'processed_text',
-    '#text' => (string) $description,
-    '#format' => 'plain_text',
     '#cache' => ['tags' => $config->getCacheTags()],
   ];
+  if (!empty($description)) {
+    $build['ptc_workshop_description']['description'] = [
+      '#type' => 'processed_text',
+      '#text' => (string) $description,
+      '#format' => 'plain_text',
+    ];
+  }
+
+  // The sponsoring organization goes at the bottom, it's only set for Class Leader Trainings
+  $host = trim((string) $node->field_ptc_host->value);
+  if (!empty($host)) {
+    $build['ptc_workshop_description']['sponsor'] = [
+      '#type' => 'html_tag',
+      '#tag' => 'p',
+      '#attributes' => ['class' => ['ptc-about__sponsor']],
+      'label' => ['#markup' => '<strong>' . t('Sponsoring organization:') . '</strong> '],
+      'name' => ['#plain_text' => $host],
+    ];
+  }
 }
 
 /**
- * Sync PTC Class Series nodes from the PTC Caregiver Class Series Smartsheet
+ * Implements hook_ENTITY_TYPE_view_alter() for node.
  *
- * Rows marked "No, thanks" for the website, and classes that have already ended, are left
+ * Layout Builder still prints a section when every block in it is empty, ex: the organizer's
+ * note section for a class with no Other Information, leaving a blank, padded band. Drop
+ * those sections, keeping their cache info so they come back when the content does.
+ */
+function ptc_class_series_node_view_alter(array &$build, $node, $display)
+{
+  if ($node->bundle() != 'ptc_class_series' || empty($build['_layout_builder'])) {
+    return;
+  }
+
+  foreach (Element::children($build['_layout_builder']) as $delta) {
+    $section = $build['_layout_builder'][$delta];
+    $is_empty = true;
+    foreach (Element::children($section) as $region) {
+      foreach (Element::children($section[$region]) as $component) {
+        if (!Element::isEmpty($section[$region][$component])) {
+          $is_empty = false;
+          break 2;
+        }
+      }
+    }
+    if ($is_empty) {
+      $cacheability = CacheableMetadata::createFromRenderArray($section);
+      foreach (Element::children($section) as $region) {
+        foreach (Element::children($section[$region]) as $component) {
+          $cacheability->addCacheableDependency(CacheableMetadata::createFromRenderArray($section[$region][$component]));
+        }
+      }
+      $build['_layout_builder'][$delta] = [];
+      $cacheability->applyTo($build['_layout_builder'][$delta]);
+    }
+  }
+}
+
+/**
+ * Sync PTC Class Series nodes from one of the Smartsheets, see ptc_class_series_sources()
+ *
+ * Rows that shouldn't be on the website, and classes that have already ended, are left
  * unpublished. Cancelled and postponed classes stay published (with their status) until
  * their original start date passes.
  *
  * @param bool $dry_run
  *   Count what would change, without saving anything
+ * @param string $source
+ *   Which sheet to sync: class or training
  *
  * @return array|null
  *   Counts of created, updated, unchanged, and unpublished nodes, or null if the sync couldn't run
  */
-function ptc_class_series_sync(bool $dry_run = false)
+function ptc_class_series_sync(bool $dry_run = false, string $source = 'class')
 {
+  $info = ptc_class_series_sources()[$source];
+  $lock_name = 'ptc_class_series_sync_' . $source;
   $lock = \Drupal::lock();
-  if (!$lock->acquire('ptc_class_series_sync', 600)) {
-    \Drupal::logger('ptc_class_series')->notice('Sync is already running, skipping');
+  if (!$lock->acquire($lock_name, 600)) {
+    \Drupal::logger('ptc_class_series')->notice($info['label'] . ' sync is already running, skipping');
     return null;
   }
 
   $config = \Drupal::config('ptc_class_series.settings');
-  $rows = smartsheet_api_get_rows($config->get('sheet_id'), ptc_class_series_required_columns());
+  $sheet_id = (string) $config->get($info['sheet_setting']);
+  if (empty($sheet_id)) {
+    \Drupal::logger('ptc_class_series')->warning($info['label'] . ' sync skipped, no Smartsheet sheet ID is set');
+    $lock->release($lock_name);
+    return null;
+  }
+  $rows = smartsheet_api_get_rows($sheet_id, $info['columns']());
   if ($rows === null) {
-    $lock->release('ptc_class_series_sync');
+    $lock->release($lock_name);
     return null;
   }
 
   // If we got fewer rows than expected, something could be wrong with the sheet, so don't
   // risk unpublishing everything
-  $minimum_rows = $config->get('minimum_rows');
+  $minimum_rows = $config->get($info['minimum_setting']);
   if (count($rows) < $minimum_rows) {
-    \Drupal::logger('ptc_class_series')->warning('Expected at least ' . $minimum_rows . ' rows from Smartsheet, received ' . count($rows) . ' - Something could be wrong, so exiting sync');
-    $lock->release('ptc_class_series_sync');
+    \Drupal::logger('ptc_class_series')->warning($info['label'] . ': Expected at least ' . $minimum_rows . ' rows from Smartsheet, received ' . count($rows) . ' - Something could be wrong, so exiting sync');
+    $lock->release($lock_name);
     return null;
   }
 
-  // Get current nodes, keyed by Smartsheet row ID
+  // Get the nodes this source owns, keyed by Smartsheet row ID
   $nodes = [];
   foreach (\Drupal::entityTypeManager()->getStorage('node')->loadByProperties(['type' => 'ptc_class_series']) as $node) {
-    if (!empty($node->field_ptc_row_id->value)) {
+    $is_training = $node->field_ptc_workshop->value === 'training';
+    if (!empty($node->field_ptc_row_id->value) && $is_training === ($source === 'training')) {
       $nodes[$node->field_ptc_row_id->value] = $node;
     }
   }
@@ -193,12 +298,12 @@ function ptc_class_series_sync(bool $dry_run = false)
   $term_fields = ptc_class_series_term_fields();
 
   foreach ($rows as $row_id => $row) {
-    if (!ptc_class_series_should_publish($row, $today)) {
+    if (!$info['publish']($row, $today)) {
       continue;
     }
     $published_row_ids[$row_id] = true;
 
-    $values = ptc_class_series_map_row($row);
+    $values = $info['map']($row);
     $values['title'] = ptc_class_series_build_title($values);
     $hash = md5(serialize($values));
 
@@ -250,7 +355,7 @@ function ptc_class_series_sync(bool $dry_run = false)
     }
   }
 
-  $lock->release('ptc_class_series_sync');
+  $lock->release($lock_name);
   return $summary;
 }
 
@@ -387,6 +492,7 @@ function ptc_class_series_map_row(array $row)
  *
  * ex: Powerful Tools for Caregivers – In Person, St. Cloud, Minnesota (January 19, 2027) [Caregivers of Adults]
  * ex: Powerful Tools for Caregivers – Managing Stress Workshop – Virtual (November 4, 2026)
+ * ex: Powerful Tools for Caregivers – Class Leader Training – Virtual, Iowa (January 11, 2027)
  */
 function ptc_class_series_build_title(array $values)
 {
@@ -394,11 +500,18 @@ function ptc_class_series_build_title(array $values)
   if ($values['field_ptc_workshop'] == 'stress') {
     $title .= ' – Managing Stress Workshop';
   }
+  if ($values['field_ptc_workshop'] == 'training') {
+    $title .= ' – Class Leader Training';
+  }
   if (!empty($values['field_ptc_format'])) {
     $title .= ' – ' . $values['field_ptc_format'];
   }
   $place = implode(', ', array_filter([$values['field_ptc_city'], $values['field_ptc_state']]));
-  if ($values['field_ptc_format'] != 'Virtual' && !empty($place)) {
+  // Virtual trainings are often only for the host's state, and two can start the same day
+  if ($values['field_ptc_format'] == 'Virtual' && $values['field_ptc_workshop'] == 'training') {
+    $place = $values['field_ptc_state'];
+  }
+  if (($values['field_ptc_format'] != 'Virtual' || $values['field_ptc_workshop'] == 'training') && !empty($place)) {
     $title .= ', ' . $place;
   }
   if (!empty($values['field_ptc_start_date'])) {
@@ -482,10 +595,10 @@ function ptc_class_series_session_dates(?string $workshop, string $start_date, s
  * ex: 1:00 – 2:30 p.m., 11:00 a.m. – 12:30 p.m., 7:00 p.m.
  *
  * When a.m. or p.m. is left off, it's taken from the other time, or guessed: 7 to 11 is a.m.,
- * 12 to 6 is p.m. If the time can't be read, or the class would run over 4 hours (likely a
- * typo), it's shown as entered.
+ * 12 to 6 is p.m. If the time can't be read, or the class would run over $max_minutes (4 hours
+ * by default, likely a typo), it's shown as entered.
  */
-function ptc_class_series_class_time(string $value)
+function ptc_class_series_class_time(string $value, int $max_minutes = 240)
 {
   $value = trim($value);
   $text = strtr(strtolower($value), ['–' => '-', '—' => '-', ' to ' => '-', '::' => ':', ';' => ':', 'oo' => '00', 'noon' => 'pm', 'om' => 'pm', '.' => '']);
@@ -525,7 +638,7 @@ function ptc_class_series_class_time(string $value)
   }
   $start = $minutes($start_hour, $start_minute, $start_meridiem);
 
-  if ($end <= $start || $end - $start > 240) {
+  if ($end <= $start || $end - $start > $max_minutes) {
     return $value;
   }
   if ($start_meridiem == $end_meridiem) {
@@ -559,8 +672,183 @@ function ptc_class_series_status(string $value)
   if (str_starts_with($value, 'at capacity')) {
     return 'at_capacity';
   }
-  if (str_starts_with($value, 'space available')) {
+  if (str_starts_with($value, 'space available') || str_starts_with($value, 'still has space')) {
     return 'space_available';
   }
   return null;
+}
+
+/**
+ * Columns the Class Leader Training sync reads. If any of these are renamed in Smartsheet,
+ * the sync stops.
+ */
+function ptc_class_series_training_required_columns()
+{
+  return [
+    'Status',
+    'Add to PTC Website?',
+    'CLT: Begin Date',
+    'CLT: End Date',
+    'Class Time:',
+    'Time Zone',
+    'In-Person or Online Event?',
+    'Virtual Platform',
+    'Public Event?',
+    'Restricted to which group?',
+    'City',
+    'State',
+    'Country',
+    'Fee to trainees for Class Leader Training',
+    'Host Organization',
+    'Registration Status',
+    'Registration Name',
+    'Registration Email Address',
+    'Registration Phone Number',
+    'Link',
+    'Comment',
+  ];
+}
+
+/**
+ * Decide whether a Class Leader Training row should be published on the website
+ *
+ * Only trainings that are "Not Yet Started" are listed. Otherwise the rules match the class
+ * series sheet: not marked "No, thank you", and the training hasn't ended (or, if cancelled
+ * or postponed, hasn't reached its original start date).
+ */
+function ptc_class_series_training_should_publish(array $row, string $today)
+{
+  if (($row['Status'] ?? '') !== 'Not Yet Started') {
+    return false;
+  }
+
+  return ptc_class_series_should_publish([
+    'Add to PTC Website' => $row['Add to PTC Website?'] ?? '',
+    'Start Date' => $row['CLT: Begin Date'] ?? '',
+    'End Date' => $row['CLT: End Date'] ?? '',
+    'Status of Class Series (CS) Registration' => $row['Registration Status'] ?? '',
+  ], $today);
+}
+
+/**
+ * Turn a Class Leader Training row into node field values
+ *
+ * Returns the same fields as ptc_class_series_map_row(), so a training lays out like a
+ * class series. The sheet has no audience, length or language.
+ */
+function ptc_class_series_training_map_row(array $row)
+{
+  $start_date = smartsheet_api_date($row['CLT: Begin Date'] ?? '');
+  $end_date = smartsheet_api_date($row['CLT: End Date'] ?? '');
+
+  // In-person trainings are full days, so allow up to 10 hours
+  $class_time = ptc_class_series_class_time((string) ($row['Class Time:'] ?? ''), 600);
+
+  $fee = trim((string) ($row['Fee to trainees for Class Leader Training'] ?? ''));
+  if (is_numeric($fee)) {
+    $fee = (float) $fee == 0 ? 'None' : '$' . $fee;
+  }
+
+  // The time zone is just Central, Eastern, etc.
+  $time_zone = ptc_class_series_time_zone((string) ($row['Time Zone'] ?? ''));
+  if (!empty($time_zone) && $time_zone != 'Other' && !preg_match('/\btime$/i', $time_zone)) {
+    $time_zone .= ' Time';
+  }
+
+  $format = (string) ($row['In-Person or Online Event?'] ?? '');
+  if ($format == 'In-Person') {
+    $format = 'In Person';
+  }
+
+  // Who a private training is for, and any comment, go in the organizer's note
+  $note = [];
+  foreach (['Restricted to which group?', 'Comment'] as $column) {
+    $text = trim((string) ($row[$column] ?? ''));
+    if (!empty($text) && !in_array(strtolower($text), ['none', 'n/a', 'na']) && !in_array($text, $note)) {
+      $note[] = $text;
+    }
+  }
+
+  $registration = (string) ($row['Registration Email Address'] ?? '');
+
+  return [
+    'field_ptc_status' => ptc_class_series_status($row['Registration Status'] ?? ''),
+    'field_ptc_workshop' => 'training',
+    'field_ptc_start_date' => $start_date,
+    'field_ptc_end_date' => $end_date,
+    'field_ptc_session_dates' => ptc_class_series_training_session_dates($start_date, $end_date),
+    'field_ptc_class_time' => $class_time,
+    'field_ptc_time_zone' => $time_zone,
+    'field_ptc_format' => $format,
+    'field_ptc_platform' => (string) ($row['Virtual Platform'] ?? ''),
+    'field_ptc_city' => (string) ($row['City'] ?? ''),
+    'field_ptc_state' => (string) ($row['State'] ?? ''),
+    'field_ptc_country' => (string) ($row['Country'] ?? ''),
+    'field_ptc_audience' => '',
+    'field_ptc_length' => ptc_class_series_training_length($class_time),
+    'field_ptc_language' => '',
+    'field_ptc_fee' => $fee,
+    'field_ptc_open_to_public' => ($row['Public Event?'] ?? '') != 'Private',
+    'field_ptc_reg_name' => (string) ($row['Registration Name'] ?? ''),
+    'field_ptc_reg_email' => filter_var($registration, FILTER_VALIDATE_EMAIL) ? $registration : '',
+    'field_ptc_reg_phone' => (string) ($row['Registration Phone Number'] ?? ''),
+    'field_ptc_class_link' => smartsheet_api_url((string) ($row['Link'] ?? '')),
+    'field_ptc_description' => implode("\n\n", $note),
+    'field_ptc_host' => (string) ($row['Host Organization'] ?? ''),
+  ];
+}
+
+/**
+ * A training meets every day from its Begin Date to its End Date
+ *
+ * Virtual trainings are usually 5 days in a row, in-person ones 2. If the dates are more than
+ * a week apart, they're likely not every day, so no dates are returned.
+ *
+ * @return array
+ *   Session dates as Y-m-d
+ */
+function ptc_class_series_training_session_dates(string $start_date, string $end_date)
+{
+  if (empty($start_date)) {
+    return [];
+  }
+  if (empty($end_date) || $end_date == $start_date) {
+    return [$start_date];
+  }
+  if ($end_date < $start_date) {
+    return [];
+  }
+
+  $date = new \DateTime($start_date);
+  $dates = [];
+  while (($day = $date->format('Y-m-d')) <= $end_date) {
+    $dates[] = $day;
+    if (count($dates) > 7) {
+      return [];
+    }
+    $date->modify('+1 day');
+  }
+  return $dates;
+}
+
+/**
+ * How long each training session is, from the formatted class time, ex: 3 hours
+ *
+ * The class pages turn this into "3-hour sessions". Empty when the time couldn't be read,
+ * or isn't a whole number of hours.
+ */
+function ptc_class_series_training_length(string $class_time)
+{
+  if (!preg_match('/^(\d{1,2}):(\d{2})(?: ([ap])\.m\.)? – (\d{1,2}):(\d{2}) ([ap])\.m\.$/', $class_time, $matches)) {
+    return '';
+  }
+  $start_meridiem = $matches[3] ?: $matches[6];
+  $start = ((int) $matches[1] % 12 + ($start_meridiem == 'p' ? 12 : 0)) * 60 + (int) $matches[2];
+  $end = ((int) $matches[4] % 12 + ($matches[6] == 'p' ? 12 : 0)) * 60 + (int) $matches[5];
+  $minutes = $end - $start;
+  if ($minutes <= 0 || $minutes % 60) {
+    return '';
+  }
+  $hours = $minutes / 60;
+  return $hours . ($hours == 1 ? ' hour' : ' hours');
 }

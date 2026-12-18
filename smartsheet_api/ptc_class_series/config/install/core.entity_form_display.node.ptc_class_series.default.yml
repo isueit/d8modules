@@ -12,6 +12,7 @@ dependencies:
     - field.field.node.ptc_class_series.field_ptc_format
     - field.field.node.ptc_class_series.field_ptc_platform
     - field.field.node.ptc_class_series.field_ptc_city
+    - field.field.node.ptc_class_series.field_ptc_host
     - field.field.node.ptc_class_series.field_ptc_state
     - field.field.node.ptc_class_series.field_ptc_country
     - field.field.node.ptc_class_series.field_ptc_audience
@@ -106,6 +107,14 @@ content:
     weight: 10
     region: content
     settings: 
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_ptc_host:
+    type: string_textfield
+    weight: 25
+    region: content
+    settings:
       size: 60
       placeholder: ''
     third_party_settings: {  }

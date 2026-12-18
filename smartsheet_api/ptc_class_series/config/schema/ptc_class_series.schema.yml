@@ -8,6 +8,12 @@ ptc_class_series.settings:
     minimum_rows:
       type: integer
       label: 'Minimum number of rows expected from Smartsheet'
+    training_sheet_id:
+      type: string
+      label: 'Class Leader Training Smartsheet sheet ID'
+    training_minimum_rows:
+      type: integer
+      label: 'Minimum number of rows expected from the Class Leader Training Smartsheet'
     workshop_descriptions:
       type: mapping
       label: 'Workshop descriptions'
@@ -21,3 +27,6 @@ ptc_class_series.settings:
         stress:
           type: text
           label: 'Managing Stress Workshop'
+        training:
+          type: text
+          label: 'Class Leader Training'

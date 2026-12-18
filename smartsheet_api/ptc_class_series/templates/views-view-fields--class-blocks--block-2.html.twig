@@ -19,7 +19,7 @@
 #}
 {{ attach_library('ptc_class_series/ptc_class_series') }}
 
-{% set note = row._entity.field_ptc_description.value|trim %}
+{% set note = row._entity.field_ptc_description.value|default('')|trim %}
 
 {% if note is not empty %}
   {% set heading_id = 'ptc-note-' ~ row._entity.id %}

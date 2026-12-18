@@ -4,7 +4,8 @@
  * Class Schedule block (view class_blocks, display block_1) on PTC Class Series pages.
  *
  * "Every Tuesday, 10:00 – 11:30 a.m. Eastern. Plan to attend all six; each session builds on the
- * last." over a row of tiles, one per session: "Week 1" / "Feb 16". Shown only for classes with more
+ * last." over a row of tiles, one per session: "Week 1" / "Feb 16"
+ * ("Day 1" for a Class Leader Training, which meets daily). Shown only for classes with more
  * than one session date.
  *
  * Dates, time and time zone are read from the class node (row._entity), so the view's rewrite isn't
@@ -32,9 +33,9 @@
 {% endfor %}
 
 {% if sessions|length > 1 %}
-  {% set class_time = node.field_ptc_class_time.value|trim %}
+  {% set class_time = node.field_ptc_class_time.value|default('')|trim %}
   {# "Eastern Time" gives "Eastern" #}
-  {% set time_zone = node.field_ptc_time_zone.value|trim|split(' ')|first %}
+  {% set time_zone = node.field_ptc_time_zone.value|default('')|trim|split(' ')|first %}
   {% set count_words = {2: 'two'|t, 3: 'three'|t, 4: 'four'|t, 5: 'five'|t, 6: 'six'|t, 7: 'seven'|t, 8: 'eight'|t, 9: 'nine'|t, 10: 'ten'|t} %}
   {% set count = count_words[sessions|length] ?? sessions|length %}
   {% set heading_id = 'ptc-schedule-' ~ node.id %}
@@ -48,12 +49,18 @@
         {%- else -%}
           {{ 'Sessions run @time @zone.'|t({'@time': class_time, '@zone': time_zone}) }}
         {%- endif %} {% endif -%}
-      {{- 'Plan to attend all @count; each session builds on the last.'|t({'@count': count}) -}}
+      {%- if node.field_ptc_workshop.value != 'training' -%}
+        {{- 'Plan to attend all @count; each session builds on the last.'|t({'@count': count}) -}}
+      {%- elseif node.field_ptc_format.entity.label == 'Virtual' -%}
+        {{- 'Participants must attend every day, with their camera on and microphone available.'|t -}}
+      {%- else -%}
+        {{- 'Participants must attend every day.'|t -}}
+      {%- endif -%}
     </p>
     <ol class="ptc-schedule__list">
       {% for session in sessions %}
         <li class="ptc-schedule__session">
-          <div class="ptc-schedule__week">{{ 'Week @number'|t({'@number': loop.index}) }}</div>
+          <div class="ptc-schedule__week">{{ node.field_ptc_workshop.value == 'training' ? 'Day @number'|t({'@number': loop.index}) : 'Week @number'|t({'@number': loop.index}) }}</div>
           <div class="ptc-schedule__date">
             {{- session|date('M j') -}}
             {%- if weekdays|length > 1 %}<span class="ptc-schedule__weekday">{{ session|date('l') }}</span>{% endif -%}

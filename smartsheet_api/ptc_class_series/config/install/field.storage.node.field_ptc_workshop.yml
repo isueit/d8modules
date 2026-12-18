@@ -22,6 +22,9 @@ settings:
     -
       value: stress
       label: 'Managing Stress Workshop'
+    -
+      value: training
+      label: 'Class Leader Training'
   allowed_values_function: ''
 module: options
 locked: false

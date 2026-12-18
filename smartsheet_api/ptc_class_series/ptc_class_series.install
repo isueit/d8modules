@@ -15,3 +15,60 @@ function ptc_class_series_uninstall($is_syncing)
     $storage->delete($storage->loadMultiple($chunk));
   }
 }
+
+/**
+ * Add the Class Leader Training workshop and its Smartsheet settings.
+ */
+function ptc_class_series_update_10001()
+{
+  // Add the workshop to the allowed values, keeping the ones already there
+  $storage = \Drupal\field\Entity\FieldStorageConfig::loadByName('node', 'field_ptc_workshop');
+  $allowed_values = $storage->getSetting('allowed_values');
+  if (!array_key_exists('training', $allowed_values)) {
+    $allowed_values['training'] = 'Class Leader Training';
+    $storage->setSetting('allowed_values', $allowed_values);
+    $storage->save();
+  }
+
+  // Only add the new settings, don't change existing ones
+  $config = \Drupal::configFactory()->getEditable('ptc_class_series.settings');
+  if ($config->get('training_sheet_id') === null) {
+    $config->set('training_sheet_id', '5509071756388228');
+  }
+  if ($config->get('training_minimum_rows') === null) {
+    $config->set('training_minimum_rows', 100);
+  }
+  if ($config->get('workshop_descriptions.training') === null) {
+    $config->set('workshop_descriptions.training', '');
+  }
+  $config->save();
+
+  return t('Added the Class Leader Training workshop. Its sheet is synced on the next Smartsheet sync.');
+}
+
+/**
+ * Add the Sponsoring Organization field, synced from the Class Leader Training sheet.
+ */
+function ptc_class_series_update_10002()
+{
+  $source = new \Drupal\Core\Config\FileStorage(\Drupal::service('extension.list.module')->getPath('ptc_class_series') . '/config/install');
+  if (!\Drupal\field\Entity\FieldStorageConfig::loadByName('node', 'field_ptc_host')) {
+    \Drupal\field\Entity\FieldStorageConfig::create($source->read('field.storage.node.field_ptc_host'))->save();
+  }
+  if (!\Drupal\field\Entity\FieldConfig::loadByName('node', 'ptc_class_series', 'field_ptc_host')) {
+    \Drupal\field\Entity\FieldConfig::create($source->read('field.field.node.ptc_class_series.field_ptc_host'))->save();
+  }
+
+  // Add it to the edit form, keeping the rest of the form as it is. The view display isn't
+  // changed, the class pages read the field in their templates.
+  $form_display = \Drupal::service('entity_display.repository')->getFormDisplay('node', 'ptc_class_series');
+  if (!$form_display->getComponent('field_ptc_host')) {
+    $form_display->setComponent('field_ptc_host', [
+      'type' => 'string_textfield',
+      'weight' => 25,
+      'settings' => ['size' => 60, 'placeholder' => ''],
+    ])->save();
+  }
+
+  return t('Added the Sponsoring Organization field. It fills in on the next Smartsheet sync.');
+}

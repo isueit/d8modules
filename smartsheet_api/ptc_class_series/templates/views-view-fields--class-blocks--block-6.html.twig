@@ -19,9 +19,9 @@
 {{ attach_library('ptc_class_series/ptc_class_series') }}
 
 {% set node = row._entity %}
-{% set name = node.field_ptc_reg_name.value|trim %}
-{% set email = node.field_ptc_reg_email.value|trim %}
-{% set phone = node.field_ptc_reg_phone.value|trim %}
+{% set name = node.field_ptc_reg_name.value|default('')|trim %}
+{% set email = node.field_ptc_reg_email.value|default('')|trim %}
+{% set phone = node.field_ptc_reg_phone.value|default('')|trim %}
 {# The first session, or the start date if there are no session dates: "Tuesday, February 16" #}
 {% set first_session_value = node.field_ptc_session_dates.value ?: node.field_ptc_start_date.value %}
 {% set first_session = first_session_value ? first_session_value|date('l, F j') %}

@@ -121,12 +121,17 @@ function smartsheet_api_date($value)
 /**
  * Return a valid URL, or an empty string
  *
- * Link columns sometimes hold email addresses or room names, and sometimes leave off https://
+ * Link columns sometimes hold email addresses or room names, sometimes leave off https://,
+ * and sometimes have other text around the link
  */
 function smartsheet_api_url(string $value)
 {
   if (empty($value) || filter_var($value, FILTER_VALIDATE_EMAIL)) {
     return '';
+  }
+  // Pull the link out of text around it, ex: "Host Name - https://example.org"
+  if (preg_match('/\s/', $value) && preg_match('/(?:https?:\/\/|www\.)[^\s<>"]+/i', $value, $matches)) {
+    $value = rtrim($matches[0], '.,;)');
   }
   if (!preg_match('/^https?:\/\//i', $value)) {
     $value = 'https://' . $value;

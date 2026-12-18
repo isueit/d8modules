@@ -12,6 +12,7 @@ dependencies:
     - field.field.node.ptc_class_series.field_ptc_format
     - field.field.node.ptc_class_series.field_ptc_platform
     - field.field.node.ptc_class_series.field_ptc_city
+    - field.field.node.ptc_class_series.field_ptc_host
     - field.field.node.ptc_class_series.field_ptc_state
     - field.field.node.ptc_class_series.field_ptc_country
     - field.field.node.ptc_class_series.field_ptc_audience
@@ -228,6 +229,7 @@ content:
     weight: 50
     region: content
 hidden:
+  field_ptc_host: true
   links: true
   field_ptc_row_id: true
   field_ptc_sync_hash: true

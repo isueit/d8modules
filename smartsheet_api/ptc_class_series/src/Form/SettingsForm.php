@@ -69,6 +69,27 @@ class SettingsForm extends ConfigFormBase {
       '#required' => TRUE,
     ];
 
+    $form['training'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Class Leader Training Smartsheet'),
+      '#description' => $this->t('Trainings that are "Not Yet Started" are synced as Class Leader Training class series.'),
+      '#open' => TRUE,
+    ];
+    $form['training']['training_sheet_id'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Smartsheet Sheet ID'),
+      '#description' => $this->t('Found in Smartsheet under File > Properties. Leave empty to skip syncing trainings.'),
+      '#default_value' => $config->get('training_sheet_id'),
+    ];
+    $form['training']['training_minimum_rows'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Minimum Number of Rows'),
+      '#description' => $this->t('Minimum number of rows we should expect from the Class Leader Training Smartsheet.'),
+      '#min' => 0,
+      '#default_value' => $config->get('training_minimum_rows'),
+      '#required' => TRUE,
+    ];
+
     return parent::buildForm($form, $form_state);
   }
 
@@ -78,7 +99,9 @@ class SettingsForm extends ConfigFormBase {
   public function submitForm(array &$form, FormStateInterface $form_state) {
     $config = $this->config('ptc_class_series.settings')
       ->set('sheet_id', trim($form_state->getValue('sheet_id')))
-      ->set('minimum_rows', (int) $form_state->getValue('minimum_rows'));
+      ->set('minimum_rows', (int) $form_state->getValue('minimum_rows'))
+      ->set('training_sheet_id', trim($form_state->getValue('training_sheet_id')))
+      ->set('training_minimum_rows', (int) $form_state->getValue('training_minimum_rows'));
     foreach (array_keys(ptc_class_series_workshops()) as $workshop) {
       $config->set('workshop_descriptions.' . $workshop, trim($form_state->getValue('workshop_' . $workshop)));
     }

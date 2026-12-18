@@ -42,6 +42,7 @@
 
 {# The class's event page (field_ptc_class_link). Only linked, never printed: some URLs are long or messy #}
 {% set event_url = node.field_ptc_class_link.uri %}
+{% set is_training = node.field_ptc_workshop.value == 'training' %}
 
 {# Session dates: all on one weekday gives "6 Tuesdays", otherwise "6 sessions" #}
 {% set session_count = 0 %}
@@ -115,7 +116,9 @@
         <div class="ptc-details__label">{{ 'Where'|t }}</div>
         <div class="ptc-details__value">{{ 'Online'|t }}</div>
         {% if state is not empty %}
-          <div class="ptc-details__detail">{{ 'Facilitators are in @state'|t({'@state': state}) }}</div>
+          <div class="ptc-details__detail">
+            {{- is_training ? 'Master Trainers are in @state'|t({'@state': state}) : 'Facilitators are in @state'|t({'@state': state}) -}}
+          </div>
         {% endif %}
       {% else %}
         <img class="ptc-details__icon" src="{{ icons }}compass-icon.png" width="48" height="48" alt="">
@@ -132,7 +135,9 @@
       <img class="ptc-details__icon" src="{{ icons }}dollar-icon.png" width="48" height="48" alt="">
       <div class="ptc-details__label">{{ 'Cost'|t }}</div>
       <div class="ptc-details__value">{{ fee == 'None' ? 'No cost'|t : fee }}</div>
-      <div class="ptc-details__detail">{{ 'Workbook included'|t }}</div>
+      {% if not is_training %}
+        <div class="ptc-details__detail">{{ 'Workbook included'|t }}</div>
+      {% endif %}
     </div>
   </div>
 
